@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="RSIV.Api/RSIV.Api.csproj" />
+  <Project Path="RSIV.Application/RSIV.Application.csproj" />
+  <Project Path="RSIV.Domain/RSIV.Domain.csproj" />
+  <Project Path="RSIV.Infrastructure/RSIV.Infrastructure.csproj" />
+  <Project Path="RSIV.Tests/RSIV.Tests.csproj" />
+</Solution>

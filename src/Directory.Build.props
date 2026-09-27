@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <EFCoreVersion>10.0.12</EFCoreVersion>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'RSIV.Infrastructure'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="$(EFCoreVersion)" />
+  </ItemGroup>
+</Project>

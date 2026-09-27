@@ -1,0 +1,120 @@
+# Contexto do Sistema — RSIV (Gestão de Campanhas e Geração de Vouchers)
+
+> Fonte: `ANOTAÇÕES_-_RSIV.pdf`, seção 3.1 — Representação da estrutura do banco de dados.
+> Responsáveis pela modelagem: Antônio Calu, Miguel Araújo, João Marcos e Gustavo Henriques.
+> Este documento é a referência de domínio para todos os agentes do projeto. Mantenha-o
+> atualizado sempre que o modelo de dados ou as regras de negócio mudarem.
+
+## 1. Visão geral
+
+O sistema gerencia **campanhas promocionais** que geram **vouchers** resgatáveis por
+clientes em compras. O banco de dados é **PostgreSQL**, e apenas a **API .NET** acessa
+diretamente o banco. A API é dividida em dois serviços de negócio:
+
+- **Serviço de Vendas** — registra compras (`Transacao_Compra`, `Transacao_Item`) e
+  valida/consome vouchers no momento da compra.
+- **Serviço de Campanhas** — cria e gerencia campanhas, regras, aprovação e o ciclo de
+  vida dos vouchers.
+
+Essa divisão é apenas organizacional (nível de código): **os dois serviços acessam o
+mesmo banco de dados**, não há bancos separados nem replicação entre eles.
+
+## 2. Convenções do modelo de dados
+
+- **Tabelas**: nomes em PascalCase/Título, alinhados às histórias de usuário
+  (`Campanha`, `Voucher`, `Transacao_Compra`).
+- **Campos**: `snake_case` (ex.: `data_inicio`, `campanha_id`).
+- **Chave primária**: toda tabela tem `id` do tipo **UUID**, igual ao diagrama de classes.
+  - **Exceções**: `Campanha_Loja` e `Campanha_Canal` usam **chave primária composta**
+    pela combinação das duas chaves estrangeiras (`campanha_id + loja_id` e
+    `campanha_id + canal_id`), pois representam relacionamentos **N:N**.
+- **Chaves estrangeiras**: sempre no padrão `entidade_id` (sem exceção).
+- **Status e tipos de regra**: os valores possíveis de `status` e do tipo da regra
+  **ainda estão em definição pelo grupo** — não assumir um enum fechado sem confirmar.
+
+## 3. Entidades e relacionamentos
+
+### Núcleo — Campanhas e regras
+- **`Campanha`**: entidade central. Pertence a um `Grupo_Lojas`. Relaciona-se com lojas
+  e canais via tabelas associativas N:N (`Campanha_Loja`, `Campanha_Canal`). Referencia
+  um `Tipo_Beneficio`.
+- **`Campanha_Regra`**: condições de geração e uso de vouchers para uma campanha.
+  Referencia `Tipo_Regra`. Os valores preenchidos pelo usuário ficam no campo
+  `configuracao` (**jsonb**).
+- **`Tipo_Beneficio`**: catálogo de tipos de benefício (desconto percentual, cashback,
+  brinde etc.) — cadastrável sem alteração de código.
+- **`Tipo_Regra`**: catálogo de tipos de regra (geração, uso etc.) — cadastrável sem
+  alteração de código.
+- **`Campo_Parametro`**: descreve quais campos cada `Tipo_Regra` exige (chave, rótulo,
+  tipo de dado, obrigatoriedade), permitindo montar o formulário de criação de regras
+  **dinamicamente**.
+
+### Estrutura comercial
+- **`Grupo_Lojas`**: agrupamento de lojas.
+- **`Loja`**: pertence a um `Grupo_Lojas`.
+- **`Canal`**: canal de venda.
+- **`Campanha_Loja`** (N:N): em quais lojas a campanha é válida.
+- **`Campanha_Canal`** (N:N): em quais canais a campanha é válida.
+
+### Aprovação / publicação
+- **`Solicitacao_Publicacao`**: fluxo de aprovação da campanha. Referencia o `Usuario`
+  solicitante e o `Usuario` analista (gestor). Controla o `status` da campanha antes de
+  ela se tornar pública.
+- **`Usuario`**: pertence a um grupo/perfil (`grupo_id`, `perfil`).
+
+### Consumo (lado do cliente)
+- **`Voucher`**: referencia a `Campanha` que o originou e o `Cliente` a quem pertence.
+- **`Cliente`**: cliente final que recebe/usa vouchers.
+- **`Transacao_Compra`**: compra registrada, vinculada a `Cliente`, `Loja`, `Canal` e,
+  quando aplicável, a um `Voucher` utilizado.
+- **`Transacao_Item`**: itens detalhados de cada `Transacao_Compra`.
+
+### Rastreabilidade
+- **`Voucher_Historico`**: registra cada troca de status do voucher
+  (`status_anterior`, `status_novo`, `data_alteracao`) junto ao usuário responsável.
+  Cobre o ciclo **geração → uso → expiração → cancelamento**.
+- **`Log_Operacao`**: registra operações sobre campanhas e vouchers de forma genérica,
+  via os campos `entidade` e `entidade_id` (log polimórfico).
+
+## 4. Fluxo de negócio (alto nível)
+
+1. Um administrador cria uma **Campanha**, associa **Grupo_Lojas**, **lojas/canais**
+   (via `Campanha_Loja`/`Campanha_Canal`) e define **regras** (`Campanha_Regra` +
+   `Campo_Parametro` para os campos dinâmicos).
+2. A campanha passa por aprovação: uma **`Solicitacao_Publicacao`** é criada, e um
+   gestor (usuário analista) aprova ou rejeita.
+3. Uma vez pública, a campanha pode gerar/validar **vouchers** conforme suas regras.
+4. No **Serviço de Vendas**, ao registrar uma **`Transacao_Compra`**, o sistema monta um
+   `ContextoTransacao` com os dados da compra e envia ao **`MotorDeRegras`**.
+5. O `MotorDeRegras` confirma se a transação cumpre as condições definidas em
+   `Campanha_Regra` (detalhadas via `Campo_Parametro`). O voucher é aceito ou rejeitado.
+6. Toda mudança de status do voucher é registrada em `Voucher_Historico`; toda operação
+   relevante sobre campanhas/vouchers é registrada em `Log_Operacao`.
+
+## 5. Uso de IA no sistema — **não há**
+
+> **Importante para todos os agentes**: o sistema **não utiliza nenhuma estrutura de
+> Inteligência Artificial ou aprendizado de máquina.**
+
+A validação das regras de campanha ocorre em um componente chamado **`MotorDeRegras`**,
+que é um **validador determinístico e puramente lógico**:
+
+- Recebe um `ContextoTransacao` montado a partir dos dados da compra.
+- Confirma se a transação cumpre as condições definidas em `Campanha_Regra`
+  (parametrizadas via `Campo_Parametro`).
+- Retorna aceitação ou rejeição do voucher de forma previsível e auditável.
+
+A flexibilidade do modelo (tipos e campos configuráveis via `Tipo_Beneficio`,
+`Tipo_Regra`, `Campo_Parametro`) é **parametrização de regras de negócio**, não IA/ML.
+**Nenhum agente deve propor, implementar ou descrever o `MotorDeRegras` (ou qualquer
+parte do fluxo de regras) como IA, machine learning, modelo preditivo ou similar.**
+Se uma tarefa parecer pedir "inteligência" no sistema, trate-a como regra de negócio
+configurável, e não como um problema de ML — a menos que o time explicitamente decida
+mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
+
+## 6. O que ainda está em aberto
+
+- Valores possíveis de `status` (campanha, voucher, solicitação) — em definição.
+- Valores possíveis de tipo de regra — em definição.
+- Este documento reflete o estado da modelagem na seção 3.1 das anotações do grupo;
+  confira se há versões mais novas do diagrama/ERD antes de assumir que algo mudou.
