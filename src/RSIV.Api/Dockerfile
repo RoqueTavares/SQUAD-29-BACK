@@ -1,6 +1,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
+# Copia Directory.Build.props antes dos .csproj para que o MSBuild encontre as versões fixadas
+COPY src/Directory.Build.props .
+
 COPY src/RSIV.Domain/RSIV.Domain.csproj RSIV.Domain/
 COPY src/RSIV.Application/RSIV.Application.csproj RSIV.Application/
 COPY src/RSIV.Infrastructure/RSIV.Infrastructure.csproj RSIV.Infrastructure/
