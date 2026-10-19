@@ -42,7 +42,11 @@ Edite o `.env` e defina uma senha segura para o banco:
 ```env
 POSTGRES_USER=rsiv_user
 POSTGRES_PASSWORD=sua_senha_aqui
+SEED_ADMIN_EMAIL=admin@rsiv.local
+SEED_ADMIN_SENHA=senha_do_admin
 ```
+
+`SEED_ADMIN_EMAIL` e `SEED_ADMIN_SENHA` criam o primeiro Administrador na subida da API, apenas se a tabela `Usuario` estiver vazia e as migrations já tiverem sido aplicadas. Com ele você faz login em `POST /auth/login` e cadastra os demais usuários em `/usuarios`.
 
 **3. Suba os containers:**
 

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using RSIV.Application.Auth;
+using RSIV.Domain.Entities;
 using RSIV.Infrastructure.Data;
 
 namespace RSIV.Infrastructure.Services;
@@ -13,8 +14,9 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
 {
     public async Task<LoginResult?> LoginAsync(LoginCommand command)
     {
+        var email = Usuario.NormalizarEmail(command.Email);
         var usuario = await db.Usuarios
-            .FirstOrDefaultAsync(u => u.email == command.Email);
+            .FirstOrDefaultAsync(u => u.email == email);
 
         if (usuario is null || !BCrypt.Net.BCrypt.Verify(command.Senha, usuario.senha_hash))
             return null;
