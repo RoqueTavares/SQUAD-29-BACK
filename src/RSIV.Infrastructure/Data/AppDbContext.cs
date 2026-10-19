@@ -1,8 +1,33 @@
 using Microsoft.EntityFrameworkCore;
+using RSIV.Domain.Campanhas;
+using RSIV.Domain.Comum;
+using RSIV.Domain.Vendas;
 
 namespace RSIV.Infrastructure.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    // DbSet<Entidade> serão adicionados conforme as migrations forem criadas pelo agente dba
+    public DbSet<GrupoLojas> GruposLojas => Set<GrupoLojas>();
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Canal> Canais => Set<Canal>();
+    public DbSet<TipoBeneficio> TiposBeneficio => Set<TipoBeneficio>();
+    public DbSet<TipoRegra> TiposRegra => Set<TipoRegra>();
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<Loja> Lojas => Set<Loja>();
+    public DbSet<CampoParametro> CamposParametro => Set<CampoParametro>();
+    public DbSet<Campanha> Campanhas => Set<Campanha>();
+    public DbSet<CampanhaLoja> CampanhasLojas => Set<CampanhaLoja>();
+    public DbSet<CampanhaCanal> CampanhasCanais => Set<CampanhaCanal>();
+    public DbSet<CampanhaRegra> CampanhasRegras => Set<CampanhaRegra>();
+    public DbSet<SolicitacaoPublicacao> SolicitacoesPublicacao => Set<SolicitacaoPublicacao>();
+    public DbSet<Voucher> Vouchers => Set<Voucher>();
+    public DbSet<VoucherHistorico> VouchersHistorico => Set<VoucherHistorico>();
+    public DbSet<TransacaoCompra> TransacoesCompra => Set<TransacaoCompra>();
+    public DbSet<TransacaoItem> TransacoesItens => Set<TransacaoItem>();
+    public DbSet<LogOperacao> LogsOperacao => Set<LogOperacao>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
 }
