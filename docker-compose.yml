@@ -25,6 +25,8 @@ services:
       ConnectionStrings__Default: "Host=db;Database=rsiv;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_HTTP_PORTS: "8080"
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
+      Seed__AdminSenha: ${SEED_ADMIN_SENHA:-}
     ports:
       - "5000:8080"
     depends_on:

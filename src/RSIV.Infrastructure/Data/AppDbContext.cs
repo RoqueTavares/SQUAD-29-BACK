@@ -23,10 +23,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.ToTable("Usuario");
             e.HasKey(u => u.id);
             e.Property(u => u.id).HasColumnName("id");
+            e.Property(u => u.nome).HasColumnName("nome").IsRequired();
             e.Property(u => u.email).HasColumnName("email").IsRequired();
             e.Property(u => u.senha_hash).HasColumnName("senha_hash").IsRequired();
             e.Property(u => u.perfil).HasColumnName("perfil").HasConversion<string>().IsRequired();
             e.Property(u => u.grupo_id).HasColumnName("grupo_id");
+            e.Property(u => u.created_at).HasColumnName("created_at").IsRequired();
+            e.Property(u => u.updated_at).HasColumnName("updated_at").IsRequired();
             e.HasIndex(u => u.email).IsUnique();
         });
 

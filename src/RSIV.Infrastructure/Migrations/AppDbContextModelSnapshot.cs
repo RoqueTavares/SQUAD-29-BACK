@@ -193,6 +193,10 @@ namespace RSIV.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTime>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
                     b.Property<string>("email")
                         .IsRequired()
                         .HasColumnType("text")
@@ -201,6 +205,11 @@ namespace RSIV.Infrastructure.Migrations
                     b.Property<Guid?>("grupo_id")
                         .HasColumnType("uuid")
                         .HasColumnName("grupo_id");
+
+                    b.Property<string>("nome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nome");
 
                     b.Property<string>("perfil")
                         .IsRequired()
@@ -211,6 +220,10 @@ namespace RSIV.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("senha_hash");
+
+                    b.Property<DateTime>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
 
                     b.HasKey("id");
 

@@ -3,6 +3,7 @@ using RSIV.Application.Campanhas;
 using RSIV.Application.Campanhas.DTOs;
 using RSIV.Domain.Entities;
 using RSIV.Domain.Enums;
+using RSIV.Domain.Exceptions;
 using RSIV.Infrastructure.Data;
 
 namespace RSIV.Infrastructure.Services;
@@ -75,7 +76,8 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         if (campanha is null) return null;
 
         if (!StatusEditaveis.Contains(campanha.status))
-            throw new InvalidOperationException($"Campanha com status '{campanha.status}' não pode ser editada.");
+            throw new ConflitoException("CAMPANHA_NAO_EDITAVEL",
+                $"Campanha com status '{campanha.status}' não pode ser editada.");
 
         if (request.Nome is not null) campanha.nome = request.Nome;
         if (request.DataInicio is not null) campanha.data_inicio = request.DataInicio.Value;
@@ -121,7 +123,8 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         if (campanha is null) return false;
 
         if (campanha.status != StatusCampanha.Rascunho && campanha.status != StatusCampanha.AguardandoAnalise)
-            throw new InvalidOperationException($"Campanha com status '{campanha.status}' não pode ser excluída.");
+            throw new ConflitoException("CAMPANHA_NAO_EXCLUIVEL",
+                $"Campanha com status '{campanha.status}' não pode ser excluída.");
 
         db.Campanhas.Remove(campanha);
         await db.SaveChangesAsync();
