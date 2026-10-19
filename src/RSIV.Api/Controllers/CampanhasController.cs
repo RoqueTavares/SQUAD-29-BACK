@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Campanhas.DTOs;
+using RSIV.Domain.Exceptions;
 
 namespace RSIV.Api.Controllers;
 
@@ -30,43 +31,32 @@ public class CampanhasController(ICampanhaService campanhaService) : ControllerB
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
-        var campanha = await campanhaService.ObterPorIdAsync(id);
-        return campanha is null ? NotFound() : Ok(campanha);
+        var campanha = await campanhaService.ObterPorIdAsync(id) ?? throw CampanhaNaoEncontrada();
+        return Ok(campanha);
     }
 
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarCampanhaRequest request)
     {
-        try
-        {
-            var campanha = await campanhaService.AtualizarAsync(id, request);
-            return campanha is null ? NotFound() : Ok(campanha);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { message = ex.Message });
-        }
+        var campanha = await campanhaService.AtualizarAsync(id, request) ?? throw CampanhaNaoEncontrada();
+        return Ok(campanha);
     }
 
     [HttpPatch("{id:guid}/status")]
     [Authorize(Roles = "Gestor,Administrador")]
     public async Task<IActionResult> AlterarStatus(Guid id, [FromBody] AlterarStatusRequest request)
     {
-        var campanha = await campanhaService.AlterarStatusAsync(id, request);
-        return campanha is null ? NotFound() : Ok(campanha);
+        var campanha = await campanhaService.AlterarStatusAsync(id, request) ?? throw CampanhaNaoEncontrada();
+        return Ok(campanha);
     }
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id)
     {
-        try
-        {
-            var excluido = await campanhaService.ExcluirAsync(id);
-            return excluido ? NoContent() : NotFound();
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { message = ex.Message });
-        }
+        var excluido = await campanhaService.ExcluirAsync(id);
+        return excluido ? NoContent() : throw CampanhaNaoEncontrada();
     }
+
+    private static NaoEncontradoException CampanhaNaoEncontrada() =>
+        new("CAMPANHA_NAO_ENCONTRADA", "Campanha não encontrada.");
 }
