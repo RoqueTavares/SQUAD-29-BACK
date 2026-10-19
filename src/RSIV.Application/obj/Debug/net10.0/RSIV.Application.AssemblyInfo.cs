@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("RSIV.Application")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c2502e01f8b508e583571847237a440ba51e1f9c")]
 [assembly: System.Reflection.AssemblyProductAttribute("RSIV.Application")]
 [assembly: System.Reflection.AssemblyTitleAttribute("RSIV.Application")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

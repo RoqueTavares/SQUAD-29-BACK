@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Infrastructure\\RSIV.Infrastructure.csproj": {}
+    "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Infrastructure\\RSIV.Infrastructure.csproj": {}
   },
   "projects": {
-    "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Application\\RSIV.Application.csproj": {
+    "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Application\\RSIV.Application.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Application\\RSIV.Application.csproj",
+        "projectUniqueName": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Application\\RSIV.Application.csproj",
         "projectName": "RSIV.Application",
-        "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Application\\RSIV.Application.csproj",
+        "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Application\\RSIV.Application.csproj",
         "packagesPath": "C:\\Users\\PC\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Application\\obj\\",
+        "outputPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Application\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\PC\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -27,8 +27,8 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj": {
-                "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj"
+              "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj": {
+                "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj"
               }
             }
           }
@@ -343,14 +343,14 @@
         }
       }
     },
-    "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj": {
+    "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj",
+        "projectUniqueName": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj",
         "projectName": "RSIV.Domain",
-        "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj",
+        "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj",
         "packagesPath": "C:\\Users\\PC\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\obj\\",
+        "outputPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\PC\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -678,14 +678,14 @@
         }
       }
     },
-    "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Infrastructure\\RSIV.Infrastructure.csproj": {
+    "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Infrastructure\\RSIV.Infrastructure.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Infrastructure\\RSIV.Infrastructure.csproj",
+        "projectUniqueName": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Infrastructure\\RSIV.Infrastructure.csproj",
         "projectName": "RSIV.Infrastructure",
-        "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Infrastructure\\RSIV.Infrastructure.csproj",
+        "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Infrastructure\\RSIV.Infrastructure.csproj",
         "packagesPath": "C:\\Users\\PC\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Infrastructure\\obj\\",
+        "outputPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Infrastructure\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\PC\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -701,11 +701,11 @@
             "framework": "net10.0",
             "targetAlias": "net10.0",
             "projectReferences": {
-              "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Application\\RSIV.Application.csproj": {
-                "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Application\\RSIV.Application.csproj"
+              "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Application\\RSIV.Application.csproj": {
+                "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Application\\RSIV.Application.csproj"
               },
-              "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj": {
-                "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj"
+              "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj": {
+                "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj"
               }
             }
           }
@@ -727,6 +727,10 @@
           "framework": "net10.0",
           "targetAlias": "net10.0",
           "dependencies": {
+            "BCrypt.Net-Next": {
+              "target": "Package",
+              "version": "[4.2.0, )"
+            },
             "Microsoft.EntityFrameworkCore": {
               "target": "Package",
               "version": "[10.0.12, )"
@@ -734,6 +738,10 @@
             "Npgsql.EntityFrameworkCore.PostgreSQL": {
               "target": "Package",
               "version": "[10.0.3, )"
+            },
+            "System.IdentityModel.Tokens.Jwt": {
+              "target": "Package",
+              "version": "[8.23.0, )"
             }
           },
           "imports": [

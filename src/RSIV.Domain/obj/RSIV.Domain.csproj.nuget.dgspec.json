@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj": {}
+    "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj": {}
   },
   "projects": {
-    "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj": {
+    "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj",
+        "projectUniqueName": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj",
         "projectName": "RSIV.Domain",
-        "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj",
+        "projectPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\RSIV.Domain.csproj",
         "packagesPath": "C:\\Users\\PC\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\PC\\Desktop\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\obj\\",
+        "outputPath": "C:\\Users\\PC\\Desktop\\SQUAD-29\\SQUAD-29-BACKEND\\src\\RSIV.Domain\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\PC\\AppData\\Roaming\\NuGet\\NuGet.Config"
