@@ -1,0 +1,25 @@
+using RSIV.Domain.Comum;
+
+namespace RSIV.Domain.Campanhas;
+
+public class Campanha
+{
+    public Guid Id { get; set; }
+    public string Nome { get; set; } = null!;
+    public string? Descricao { get; set; }
+    public Guid GrupoId { get; set; }
+    public DateTime DataInicio { get; set; }
+    public DateTime DataFim { get; set; }
+    public Guid TipoBeneficioId { get; set; }
+    public string Status { get; set; } = null!;
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+
+    public GrupoLojas Grupo { get; set; } = null!;
+    public TipoBeneficio TipoBeneficio { get; set; } = null!;
+    public ICollection<CampanhaLoja> Lojas { get; set; } = new List<CampanhaLoja>();
+    public ICollection<CampanhaCanal> Canais { get; set; } = new List<CampanhaCanal>();
+    public ICollection<CampanhaRegra> Regras { get; set; } = new List<CampanhaRegra>();
+    public ICollection<SolicitacaoPublicacao> Solicitacoes { get; set; } = new List<SolicitacaoPublicacao>();
+    public ICollection<Voucher> Vouchers { get; set; } = new List<Voucher>();
+}
