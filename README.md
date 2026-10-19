@@ -118,6 +118,16 @@ dotnet ef migrations add <NomeDaMigration> \
   --startup-project src/RSIV.Api
 ```
 
+## Validando as migrations
+
+Com Docker e o .NET 10 SDK instalados, rode:
+
+```bash
+./scripts/validar-migrations.sh
+```
+
+O script sobe o banco, restaura o `dotnet-ef` fixado em `.config/dotnet-tools.json`, compila a solução, confere se o modelo bate com o snapshot (`migrations has-pending-model-changes`) e aplica, reverte e reaplica as migrations.
+
 ## Documentação do sistema
 
 - Modelo de dados e regras de negócio: [docs/CONTEXTO_SISTEMA.md](docs/CONTEXTO_SISTEMA.md)

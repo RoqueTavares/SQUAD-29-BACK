@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using RSIV.Domain.Entities;
+using RSIV.Domain.Campanhas;
 using RSIV.Domain.Enums;
 using RSIV.Tests.Infra;
 
@@ -57,7 +57,7 @@ public class RespostasDeErroHttpTests(ApiFactory factory) : IClassFixture<ApiFac
         var id = Guid.NewGuid();
         await factory.ExecutarNoBancoAsync(async db =>
         {
-            db.Campanhas.Add(new Campanha { id = id, nome = "Ativa", status = StatusCampanha.Ativa });
+            db.Campanhas.Add(new Campanha { Id = id, Nome = "Ativa", Status = StatusCampanha.Ativa });
             await db.SaveChangesAsync();
         });
         var client = factory.CriarClienteAutenticado(nameof(PerfilUsuario.Administrador));

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using RSIV.Domain.Entities;
+using RSIV.Domain.Comum;
 using RSIV.Domain.Enums;
 using RSIV.Infrastructure.Data;
 
@@ -35,18 +35,19 @@ public static class AdministradorInicialSeeder
             return;
 
         var agora = DateTime.UtcNow;
+        var emailNormalizado = EmailNormalizador.Normalizar(email);
         db.Usuarios.Add(new Usuario
         {
-            id = Guid.NewGuid(),
-            nome = config["Seed:AdminNome"] ?? "Administrador",
-            email = Usuario.NormalizarEmail(email),
-            senha_hash = BCrypt.Net.BCrypt.HashPassword(senha),
-            perfil = PerfilUsuario.Administrador,
-            created_at = agora,
-            updated_at = agora
+            Id = Guid.NewGuid(),
+            Nome = config["Seed:AdminNome"] ?? "Administrador",
+            Email = emailNormalizado,
+            SenhaHash = BCrypt.Net.BCrypt.HashPassword(senha),
+            Perfil = PerfilUsuario.Administrador.ToString(),
+            CreatedAt = agora,
+            UpdatedAt = agora
         });
         await db.SaveChangesAsync();
 
-        logger.LogInformation("Administrador inicial {Email} criado.", Usuario.NormalizarEmail(email));
+        logger.LogInformation("Administrador inicial {Email} criado.", emailNormalizado);
     }
 }

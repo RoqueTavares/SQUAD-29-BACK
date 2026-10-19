@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Campanhas.DTOs;
-using RSIV.Domain.Entities;
+using RSIV.Domain.Campanhas;
 using RSIV.Domain.Enums;
 using RSIV.Domain.Exceptions;
 using RSIV.Infrastructure.Data;
@@ -20,24 +20,24 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
     {
         var campanha = new Campanha
         {
-            id = Guid.NewGuid(),
-            nome = request.Nome,
-            data_inicio = request.DataInicio,
-            data_fim = request.DataFim,
-            status = StatusCampanha.AguardandoAnalise,
-            grupo_lojas_id = request.GrupoLojasId,
-            tipo_beneficio_id = request.TipoBeneficioId,
-            created_at = DateTime.UtcNow,
-            updated_at = DateTime.UtcNow
+            Id = Guid.NewGuid(),
+            Nome = request.Nome,
+            DataInicio = request.DataInicio,
+            DataFim = request.DataFim,
+            Status = StatusCampanha.AguardandoAnalise,
+            GrupoId = request.GrupoLojasId,
+            TipoBeneficioId = request.TipoBeneficioId,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
         };
 
         db.Campanhas.Add(campanha);
 
         foreach (var lojaId in request.LojaIds)
-            db.CampanhaLojas.Add(new CampanhaLoja { campanha_id = campanha.id, loja_id = lojaId });
+            db.CampanhasLojas.Add(new CampanhaLoja { CampanhaId = campanha.Id, LojaId = lojaId });
 
         foreach (var canalId in request.CanalIds)
-            db.CampanhaCanais.Add(new CampanhaCanal { campanha_id = campanha.id, canal_id = canalId });
+            db.CampanhasCanais.Add(new CampanhaCanal { CampanhaId = campanha.Id, CanalId = canalId });
 
         await db.SaveChangesAsync();
         return await ToResponseAsync(campanha);
@@ -48,11 +48,11 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         var query = db.Campanhas.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
-            query = query.Where(c => c.status == status);
+            query = query.Where(c => c.Status == status);
 
         var total = await query.CountAsync();
         var items = await query
-            .OrderByDescending(c => c.created_at)
+            .OrderByDescending(c => c.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
@@ -75,31 +75,31 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         var campanha = await db.Campanhas.FindAsync(id);
         if (campanha is null) return null;
 
-        if (!StatusEditaveis.Contains(campanha.status))
+        if (!StatusEditaveis.Contains(campanha.Status))
             throw new ConflitoException("CAMPANHA_NAO_EDITAVEL",
-                $"Campanha com status '{campanha.status}' não pode ser editada.");
+                $"Campanha com status '{campanha.Status}' não pode ser editada.");
 
-        if (request.Nome is not null) campanha.nome = request.Nome;
-        if (request.DataInicio is not null) campanha.data_inicio = request.DataInicio.Value;
-        if (request.DataFim is not null) campanha.data_fim = request.DataFim.Value;
-        if (request.GrupoLojasId is not null) campanha.grupo_lojas_id = request.GrupoLojasId.Value;
-        if (request.TipoBeneficioId is not null) campanha.tipo_beneficio_id = request.TipoBeneficioId.Value;
-        campanha.updated_at = DateTime.UtcNow;
+        if (request.Nome is not null) campanha.Nome = request.Nome;
+        if (request.DataInicio is not null) campanha.DataInicio = request.DataInicio.Value;
+        if (request.DataFim is not null) campanha.DataFim = request.DataFim.Value;
+        if (request.GrupoLojasId is not null) campanha.GrupoId = request.GrupoLojasId.Value;
+        if (request.TipoBeneficioId is not null) campanha.TipoBeneficioId = request.TipoBeneficioId.Value;
+        campanha.UpdatedAt = DateTime.UtcNow;
 
         if (request.LojaIds is not null)
         {
-            var antigas = db.CampanhaLojas.Where(cl => cl.campanha_id == id);
-            db.CampanhaLojas.RemoveRange(antigas);
+            var antigas = db.CampanhasLojas.Where(cl => cl.CampanhaId == id);
+            db.CampanhasLojas.RemoveRange(antigas);
             foreach (var lojaId in request.LojaIds)
-                db.CampanhaLojas.Add(new CampanhaLoja { campanha_id = id, loja_id = lojaId });
+                db.CampanhasLojas.Add(new CampanhaLoja { CampanhaId = id, LojaId = lojaId });
         }
 
         if (request.CanalIds is not null)
         {
-            var antigas = db.CampanhaCanais.Where(cc => cc.campanha_id == id);
-            db.CampanhaCanais.RemoveRange(antigas);
+            var antigas = db.CampanhasCanais.Where(cc => cc.CampanhaId == id);
+            db.CampanhasCanais.RemoveRange(antigas);
             foreach (var canalId in request.CanalIds)
-                db.CampanhaCanais.Add(new CampanhaCanal { campanha_id = id, canal_id = canalId });
+                db.CampanhasCanais.Add(new CampanhaCanal { CampanhaId = id, CanalId = canalId });
         }
 
         await db.SaveChangesAsync();
@@ -111,8 +111,8 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         var campanha = await db.Campanhas.FindAsync(id);
         if (campanha is null) return null;
 
-        campanha.status = request.NovoStatus;
-        campanha.updated_at = DateTime.UtcNow;
+        campanha.Status = request.NovoStatus;
+        campanha.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
         return await ToResponseAsync(campanha);
     }
@@ -122,9 +122,9 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         var campanha = await db.Campanhas.FindAsync(id);
         if (campanha is null) return false;
 
-        if (campanha.status != StatusCampanha.Rascunho && campanha.status != StatusCampanha.AguardandoAnalise)
+        if (campanha.Status != StatusCampanha.Rascunho && campanha.Status != StatusCampanha.AguardandoAnalise)
             throw new ConflitoException("CAMPANHA_NAO_EXCLUIVEL",
-                $"Campanha com status '{campanha.status}' não pode ser excluída.");
+                $"Campanha com status '{campanha.Status}' não pode ser excluída.");
 
         db.Campanhas.Remove(campanha);
         await db.SaveChangesAsync();
@@ -133,28 +133,28 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
 
     private async Task<CampanhaResponse> ToResponseAsync(Campanha campanha)
     {
-        var lojaIds = await db.CampanhaLojas
-            .Where(cl => cl.campanha_id == campanha.id)
-            .Select(cl => cl.loja_id)
+        var lojaIds = await db.CampanhasLojas
+            .Where(cl => cl.CampanhaId == campanha.Id)
+            .Select(cl => cl.LojaId)
             .ToListAsync();
 
-        var canalIds = await db.CampanhaCanais
-            .Where(cc => cc.campanha_id == campanha.id)
-            .Select(cc => cc.canal_id)
+        var canalIds = await db.CampanhasCanais
+            .Where(cc => cc.CampanhaId == campanha.Id)
+            .Select(cc => cc.CanalId)
             .ToListAsync();
 
         return new CampanhaResponse(
-            campanha.id,
-            campanha.nome,
-            campanha.data_inicio,
-            campanha.data_fim,
-            campanha.status,
-            campanha.grupo_lojas_id,
-            campanha.tipo_beneficio_id,
+            campanha.Id,
+            campanha.Nome,
+            campanha.DataInicio,
+            campanha.DataFim,
+            campanha.Status,
+            campanha.GrupoId,
+            campanha.TipoBeneficioId,
             lojaIds,
             canalIds,
-            campanha.created_at,
-            campanha.updated_at
+            campanha.CreatedAt ?? DateTime.MinValue,
+            campanha.UpdatedAt ?? campanha.CreatedAt ?? DateTime.MinValue
         );
     }
 }

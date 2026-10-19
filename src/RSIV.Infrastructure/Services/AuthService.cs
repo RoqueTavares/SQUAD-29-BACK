@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using RSIV.Application.Auth;
-using RSIV.Domain.Entities;
+using RSIV.Domain.Comum;
 using RSIV.Infrastructure.Data;
 
 namespace RSIV.Infrastructure.Services;
@@ -14,11 +14,11 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
 {
     public async Task<LoginResult?> LoginAsync(LoginCommand command)
     {
-        var email = Usuario.NormalizarEmail(command.Email);
+        var email = EmailNormalizador.Normalizar(command.Email);
         var usuario = await db.Usuarios
-            .FirstOrDefaultAsync(u => u.email == email);
+            .FirstOrDefaultAsync(u => u.Email == email);
 
-        if (usuario is null || !BCrypt.Net.BCrypt.Verify(command.Senha, usuario.senha_hash))
+        if (usuario is null || !BCrypt.Net.BCrypt.Verify(command.Senha, usuario.SenhaHash))
             return null;
 
         var jwtKey = config["Jwt:Key"]!;
@@ -32,9 +32,9 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
 
         var claims = new[]
         {
-            new Claim(JwtRegisteredClaimNames.Sub, usuario.id.ToString()),
-            new Claim(JwtRegisteredClaimNames.Email, usuario.email),
-            new Claim(ClaimTypes.Role, usuario.perfil.ToString()),
+            new Claim(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
+            new Claim(JwtRegisteredClaimNames.Email, usuario.Email),
+            new Claim(ClaimTypes.Role, usuario.Perfil),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 
@@ -47,6 +47,6 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
         );
 
         var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
-        return new LoginResult(tokenString, usuario.perfil.ToString(), expiresAt);
+        return new LoginResult(tokenString, usuario.Perfil, expiresAt);
     }
 }
