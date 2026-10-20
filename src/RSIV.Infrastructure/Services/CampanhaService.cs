@@ -153,8 +153,8 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             campanha.TipoBeneficioId,
             lojaIds,
             canalIds,
-            campanha.CreatedAt ?? DateTime.MinValue,
-            campanha.UpdatedAt ?? campanha.CreatedAt ?? DateTime.MinValue
+            campanha.CreatedAt,
+            campanha.UpdatedAt ?? campanha.CreatedAt
         );
     }
 }

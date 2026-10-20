@@ -2,7 +2,13 @@ using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using RSIV.Application.Clientes;
+using Microsoft.IdentityModel.Tokens;
+using RSIV.Api.Errors;
+using RSIV.Application.Auth;
+using RSIV.Application.Canais;
+using RSIV.Application.Campanhas;
+using RSIV.Application.Lojas;
+using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
 using RSIV.Infrastructure.Services;
 
