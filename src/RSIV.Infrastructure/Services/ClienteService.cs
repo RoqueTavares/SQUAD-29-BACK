@@ -1,58 +1,47 @@
 using Microsoft.EntityFrameworkCore;
-using RSIV.Application.Campanhas.DTOs;
 using RSIV.Application.Clientes;
 using RSIV.Application.Clientes.DTOs;
-using RSIV.Domain.Comum;
-using RSIV.Domain.Exceptions;
+using RSIV.Domain.Entities;
 using RSIV.Infrastructure.Data;
 
 namespace RSIV.Infrastructure.Services;
 
 public class ClienteService(AppDbContext db) : IClienteService
 {
-    private const int TamanhoMaximoPagina = 100;
-
-    public async Task<ClienteResponse> CriarAsync(CriarClienteRequest request)
+    public async Task<(ClienteResponse Cliente, bool Criado)> CriarOuSincronizarAsync(string cpf, string nome)
     {
-        var nome = request.Nome.Trim();
-        if (nome.Length == 0)
-            throw new ValidacaoException("CAMPO_INVALIDO", "O nome é obrigatório.", "nome");
-
         var agora = DateTime.UtcNow;
-        var cliente = new Cliente
+        var cliente = await db.Clientes.FirstOrDefaultAsync(c => c.cpf == cpf);
+
+        if (cliente is not null)
         {
-            Id = Guid.NewGuid(),
-            Nome = nome,
-            CreatedAt = agora,
-            UpdatedAt = agora
+            // CPF já cadastrado: sincroniza os dados vindos do sistema externo.
+            cliente.nome = nome;
+            cliente.updated_at = agora;
+            await db.SaveChangesAsync();
+            return (ToResponse(cliente), false);
+        }
+
+        cliente = new Cliente
+        {
+            id = Guid.NewGuid(),
+            cpf = cpf,
+            nome = nome,
+            created_at = agora,
+            updated_at = agora
         };
 
         db.Clientes.Add(cliente);
         await db.SaveChangesAsync();
-        return ToResponse(cliente);
+        return (ToResponse(cliente), true);
     }
 
-    public async Task<PagedResult<ClienteResponse>> ListarAsync(int page, int pageSize)
+    public async Task<ClienteResponse?> ObterPorIdAsync(Guid id)
     {
-        page = Math.Max(page, 1);
-        pageSize = Math.Clamp(pageSize, 1, TamanhoMaximoPagina);
-
-        var total = await db.Clientes.CountAsync();
-        var clientes = await db.Clientes
-            .OrderBy(c => c.Nome)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-
-        return new PagedResult<ClienteResponse>(clientes.Select(ToResponse).ToList(), total, page, pageSize);
+        var cliente = await db.Clientes.FindAsync(id);
+        return cliente is null ? null : ToResponse(cliente);
     }
-
-    public async Task<ClienteResponse> ObterPorIdAsync(Guid id) => ToResponse(await BuscarAsync(id));
-
-    private async Task<Cliente> BuscarAsync(Guid id) =>
-        await db.Clientes.FindAsync(id)
-        ?? throw new NaoEncontradoException("CLIENTE_NAO_ENCONTRADO", "Cliente não encontrado.");
 
     private static ClienteResponse ToResponse(Cliente c) =>
-        new(c.Id, c.Nome, c.CreatedAt, c.UpdatedAt);
+        new(c.id, c.cpf, c.nome, c.created_at, c.updated_at);
 }

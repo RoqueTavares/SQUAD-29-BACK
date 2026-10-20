@@ -1,8 +1,4 @@
-using System.ComponentModel.DataAnnotations;
-
 namespace RSIV.Application.Clientes.DTOs;
 
-// TODO: cpf não presente no schema atual — alinhar com o time antes de adicionar migration
-public record CriarClienteRequest(
-    [Required] [MaxLength(200)] string Nome
-);
+// CPF aceito com ou sem pontuação; o serviço armazena apenas os 11 dígitos.
+public record CriarClienteRequest(string? Cpf, string? Nome);
