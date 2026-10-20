@@ -11,7 +11,7 @@ public class RespostasDeErroHttpTests(ApiFactory factory) : IClassFixture<ApiFac
     [Fact]
     public async Task Requisicao_sem_token_retorna_401_no_formato_padrao()
     {
-        var resposta = await factory.CreateClient().GetAsync("/campanhas");
+        var resposta = await factory.CreateClient().GetAsync("/api/v1/campanhas");
 
         Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
         Assert.Equal("NAO_AUTENTICADO", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
@@ -21,7 +21,7 @@ public class RespostasDeErroHttpTests(ApiFactory factory) : IClassFixture<ApiFac
     public async Task Login_com_credenciais_invalidas_retorna_401_no_formato_padrao()
     {
         var resposta = await factory.CreateClient()
-            .PostAsJsonAsync("/auth/login", new { email = "ninguem@rsiv.com", senha = "qualquer" });
+            .PostAsJsonAsync("/api/v1/auth/login", new { email = "ninguem@rsiv.com", senha = "qualquer" });
 
         Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
         Assert.Equal("CREDENCIAIS_INVALIDAS", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
@@ -32,7 +32,7 @@ public class RespostasDeErroHttpTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var client = factory.CriarClienteAutenticado(nameof(PerfilUsuario.Administrador));
 
-        var resposta = await client.GetAsync($"/campanhas/{Guid.NewGuid()}");
+        var resposta = await client.GetAsync($"/api/v1/campanhas/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
         Assert.Equal("CAMPANHA_NAO_ENCONTRADA", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
@@ -43,7 +43,7 @@ public class RespostasDeErroHttpTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var client = factory.CriarClienteAutenticado(nameof(PerfilUsuario.Administrador));
 
-        var resposta = await client.PostAsJsonAsync("/campanhas", new { nome = "Black Friday", dataInicio = "nao-e-data" });
+        var resposta = await client.PostAsJsonAsync("/api/v1/campanhas", new { nome = "Black Friday", dataInicio = "nao-e-data" });
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         var erros = await RespostaErro.LerErrosAsync(resposta);
@@ -62,7 +62,7 @@ public class RespostasDeErroHttpTests(ApiFactory factory) : IClassFixture<ApiFac
         });
         var client = factory.CriarClienteAutenticado(nameof(PerfilUsuario.Administrador));
 
-        var resposta = await client.PutAsJsonAsync($"/campanhas/{id}", new { nome = "Novo nome" });
+        var resposta = await client.PutAsJsonAsync($"/api/v1/campanhas/{id}", new { nome = "Novo nome" });
 
         Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
         Assert.Equal("CAMPANHA_NAO_EDITAVEL", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
