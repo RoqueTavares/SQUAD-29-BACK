@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using RSIV.Application.Canais;
 using RSIV.Application.Canais.DTOs;
 using RSIV.Domain.Enums;
+using RSIV.Domain.Exceptions;
 
 namespace RSIV.Api.Controllers;
 
@@ -30,20 +31,23 @@ public class CanaisController(ICanalService canalService) : ControllerBase
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var canal = await canalService.ObterPorIdAsync(id);
-        return Ok(canal);
+        return canal is null ? throw CanalNaoEncontrado() : Ok(canal);
     }
 
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarCanalRequest request)
     {
         var canal = await canalService.AtualizarAsync(id, request);
-        return Ok(canal);
+        return canal is null ? throw CanalNaoEncontrado() : Ok(canal);
     }
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id)
     {
-        await canalService.ExcluirAsync(id);
-        return NoContent();
+        var excluido = await canalService.ExcluirAsync(id);
+        return excluido ? NoContent() : throw CanalNaoEncontrado();
     }
+
+    private static NaoEncontradoException CanalNaoEncontrado() =>
+        new("CANAL_NAO_ENCONTRADO", "Canal não encontrado.");
 }

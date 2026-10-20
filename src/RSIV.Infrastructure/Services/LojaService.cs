@@ -56,11 +56,16 @@ public class LojaService(AppDbContext db) : ILojaService
         return new PagedResult<LojaResponse>(lojas.Select(ToResponse).ToList(), total, page, pageSize);
     }
 
-    public async Task<LojaResponse> ObterPorIdAsync(Guid id) => ToResponse(await BuscarAsync(id));
-
-    public async Task<LojaResponse> AtualizarAsync(Guid id, AtualizarLojaRequest request)
+    public async Task<LojaResponse?> ObterPorIdAsync(Guid id)
     {
-        var loja = await BuscarAsync(id);
+        var loja = await db.Lojas.FindAsync(id);
+        return loja is null ? null : ToResponse(loja);
+    }
+
+    public async Task<LojaResponse?> AtualizarAsync(Guid id, AtualizarLojaRequest request)
+    {
+        var loja = await db.Lojas.FindAsync(id);
+        if (loja is null) return null;
 
         if (request.Nome is not null)
         {
@@ -78,11 +83,14 @@ public class LojaService(AppDbContext db) : ILojaService
         return ToResponse(loja);
     }
 
-    public async Task ExcluirAsync(Guid id)
+    public async Task<bool> ExcluirAsync(Guid id)
     {
-        var loja = await BuscarAsync(id);
+        var loja = await db.Lojas.FindAsync(id);
+        if (loja is null) return false;
+
         db.Lojas.Remove(loja);
         await db.SaveChangesAsync();
+        return true;
     }
 
     private async Task GarantirGrupoExistenteAsync(Guid grupoId)
@@ -91,10 +99,6 @@ public class LojaService(AppDbContext db) : ILojaService
         if (!existe)
             throw new NaoEncontradoException("GRUPO_NAO_ENCONTRADO", "Grupo de lojas não encontrado.");
     }
-
-    private async Task<Loja> BuscarAsync(Guid id) =>
-        await db.Lojas.FindAsync(id)
-        ?? throw new NaoEncontradoException("LOJA_NAO_ENCONTRADA", "Loja não encontrada.");
 
     private static LojaResponse ToResponse(Loja l) =>
         new(l.Id, l.GrupoId, l.Nome, l.Cnpj, l.Status, l.CreatedAt, l.UpdatedAt);

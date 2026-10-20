@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using RSIV.Application.Lojas;
 using RSIV.Application.Lojas.DTOs;
 using RSIV.Domain.Enums;
+using RSIV.Domain.Exceptions;
 
 namespace RSIV.Api.Controllers;
 
@@ -31,20 +32,23 @@ public class LojasController(ILojaService lojaService) : ControllerBase
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var loja = await lojaService.ObterPorIdAsync(id);
-        return Ok(loja);
+        return loja is null ? throw LojaNaoEncontrada() : Ok(loja);
     }
 
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarLojaRequest request)
     {
         var loja = await lojaService.AtualizarAsync(id, request);
-        return Ok(loja);
+        return loja is null ? throw LojaNaoEncontrada() : Ok(loja);
     }
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id)
     {
-        await lojaService.ExcluirAsync(id);
-        return NoContent();
+        var excluida = await lojaService.ExcluirAsync(id);
+        return excluida ? NoContent() : throw LojaNaoEncontrada();
     }
+
+    private static NaoEncontradoException LojaNaoEncontrada() =>
+        new("LOJA_NAO_ENCONTRADA", "Loja não encontrada.");
 }

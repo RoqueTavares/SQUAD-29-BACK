@@ -48,11 +48,16 @@ public class CanalService(AppDbContext db) : ICanalService
         return new PagedResult<CanalResponse>(canais.Select(ToResponse).ToList(), total, page, pageSize);
     }
 
-    public async Task<CanalResponse> ObterPorIdAsync(Guid id) => ToResponse(await BuscarAsync(id));
-
-    public async Task<CanalResponse> AtualizarAsync(Guid id, AtualizarCanalRequest request)
+    public async Task<CanalResponse?> ObterPorIdAsync(Guid id)
     {
-        var canal = await BuscarAsync(id);
+        var canal = await db.Canais.FindAsync(id);
+        return canal is null ? null : ToResponse(canal);
+    }
+
+    public async Task<CanalResponse?> AtualizarAsync(Guid id, AtualizarCanalRequest request)
+    {
+        var canal = await db.Canais.FindAsync(id);
+        if (canal is null) return null;
 
         if (request.Nome is not null)
         {
@@ -69,16 +74,15 @@ public class CanalService(AppDbContext db) : ICanalService
         return ToResponse(canal);
     }
 
-    public async Task ExcluirAsync(Guid id)
+    public async Task<bool> ExcluirAsync(Guid id)
     {
-        var canal = await BuscarAsync(id);
+        var canal = await db.Canais.FindAsync(id);
+        if (canal is null) return false;
+
         db.Canais.Remove(canal);
         await db.SaveChangesAsync();
+        return true;
     }
-
-    private async Task<Canal> BuscarAsync(Guid id) =>
-        await db.Canais.FindAsync(id)
-        ?? throw new NaoEncontradoException("CANAL_NAO_ENCONTRADO", "Canal não encontrado.");
 
     private static CanalResponse ToResponse(Canal c) =>
         new(c.Id, c.Nome, c.Status, c.CreatedAt, c.UpdatedAt);
