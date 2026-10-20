@@ -7,7 +7,7 @@ using RSIV.Domain.Exceptions;
 namespace RSIV.Api.Controllers;
 
 [ApiController]
-[Route("campanhas")]
+[Route("api/v1/campanhas")]
 [Authorize]
 public class CampanhasController(ICampanhaService campanhaService) : ControllerBase
 {
