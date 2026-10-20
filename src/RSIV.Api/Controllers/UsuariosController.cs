@@ -9,7 +9,7 @@ using RSIV.Domain.Exceptions;
 namespace RSIV.Api.Controllers;
 
 [ApiController]
-[Route("usuarios")]
+[Route("api/v1/usuarios")]
 [Authorize(Roles = nameof(PerfilUsuario.Administrador))]
 public class UsuariosController(IUsuarioService usuarioService) : ControllerBase
 {
