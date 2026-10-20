@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RSIV.Application.Campanhas.DTOs;
 using RSIV.Application.Usuarios;
 using RSIV.Application.Usuarios.DTOs;
-using RSIV.Domain.Entities;
+using RSIV.Domain.Comum;
 using RSIV.Domain.Enums;
 using RSIV.Domain.Exceptions;
 using RSIV.Infrastructure.Data;
@@ -15,21 +15,21 @@ public class UsuarioService(AppDbContext db) : IUsuarioService
 
     public async Task<UsuarioResponse> CriarAsync(CriarUsuarioRequest request)
     {
-        var email = Usuario.NormalizarEmail(request.Email);
+        var email = EmailNormalizador.Normalizar(request.Email);
         await GarantirEmailDisponivelAsync(email, idIgnorado: null);
 
         var agora = DateTime.UtcNow;
         var usuario = new Usuario
         {
-            id = Guid.NewGuid(),
-            nome = NomeValido(request.Nome),
-            email = email,
-            senha_hash = BCrypt.Net.BCrypt.HashPassword(request.Senha),
-            perfil = request.Perfil
-                ?? throw new ValidacaoException("CAMPO_INVALIDO", "O perfil é obrigatório (Administrador ou Gestor).", "perfil"),
-            grupo_id = request.GrupoId,
-            created_at = agora,
-            updated_at = agora
+            Id = Guid.NewGuid(),
+            Nome = NomeValido(request.Nome),
+            Email = email,
+            SenhaHash = BCrypt.Net.BCrypt.HashPassword(request.Senha),
+            Perfil = (request.Perfil
+                ?? throw new ValidacaoException("CAMPO_INVALIDO", "O perfil é obrigatório (Administrador ou Gestor).", "perfil")).ToString(),
+            GrupoId = request.GrupoId,
+            CreatedAt = agora,
+            UpdatedAt = agora
         };
 
         db.Usuarios.Add(usuario);
@@ -43,12 +43,13 @@ public class UsuarioService(AppDbContext db) : IUsuarioService
         pageSize = Math.Clamp(pageSize, 1, TamanhoMaximoPagina);
 
         var query = db.Usuarios.AsQueryable();
-        if (perfil is not null)
-            query = query.Where(u => u.perfil == perfil);
+        var perfilTexto = perfil?.ToString();
+        if (perfilTexto is not null)
+            query = query.Where(u => u.Perfil == perfilTexto);
 
         var total = await query.CountAsync();
         var usuarios = await query
-            .OrderBy(u => u.nome)
+            .OrderBy(u => u.Nome)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
@@ -63,21 +64,21 @@ public class UsuarioService(AppDbContext db) : IUsuarioService
         var usuario = await BuscarAsync(id);
 
         if (request.Nome is not null)
-            usuario.nome = NomeValido(request.Nome);
+            usuario.Nome = NomeValido(request.Nome);
 
         if (request.Email is not null)
         {
-            var email = Usuario.NormalizarEmail(request.Email);
+            var email = EmailNormalizador.Normalizar(request.Email);
             await GarantirEmailDisponivelAsync(email, idIgnorado: id);
-            usuario.email = email;
+            usuario.Email = email;
         }
 
         if (request.Senha is not null)
-            usuario.senha_hash = BCrypt.Net.BCrypt.HashPassword(request.Senha);
+            usuario.SenhaHash = BCrypt.Net.BCrypt.HashPassword(request.Senha);
 
-        if (request.Perfil is not null) usuario.perfil = request.Perfil.Value;
-        if (request.GrupoId is not null) usuario.grupo_id = request.GrupoId;
-        usuario.updated_at = DateTime.UtcNow;
+        if (request.Perfil is not null) usuario.Perfil = request.Perfil.Value.ToString();
+        if (request.GrupoId is not null) usuario.GrupoId = request.GrupoId;
+        usuario.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
         return ToResponse(usuario);
@@ -87,7 +88,7 @@ public class UsuarioService(AppDbContext db) : IUsuarioService
     {
         var usuario = await BuscarAsync(id);
 
-        if (usuario.id == usuarioLogadoId)
+        if (usuario.Id == usuarioLogadoId)
             throw new ConflitoException("EXCLUSAO_PROPRIO_USUARIO", "Você não pode excluir o seu próprio usuário.");
 
         db.Usuarios.Remove(usuario);
@@ -100,7 +101,7 @@ public class UsuarioService(AppDbContext db) : IUsuarioService
 
     private async Task GarantirEmailDisponivelAsync(string email, Guid? idIgnorado)
     {
-        var emUso = await db.Usuarios.AnyAsync(u => u.email == email && u.id != idIgnorado);
+        var emUso = await db.Usuarios.AnyAsync(u => u.Email == email && u.Id != idIgnorado);
         if (emUso)
             throw new ConflitoException("EMAIL_JA_CADASTRADO", "Já existe um usuário com este e-mail.", "email");
     }
@@ -114,5 +115,5 @@ public class UsuarioService(AppDbContext db) : IUsuarioService
     }
 
     private static UsuarioResponse ToResponse(Usuario u) =>
-        new(u.id, u.nome, u.email, u.perfil, u.grupo_id, u.created_at, u.updated_at);
+        new(u.Id, u.Nome, u.Email, Enum.Parse<PerfilUsuario>(u.Perfil), u.GrupoId, u.CreatedAt, u.UpdatedAt ?? u.CreatedAt);
 }

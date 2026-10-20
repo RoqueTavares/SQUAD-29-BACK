@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
-using RSIV.Domain.Entities;
+using RSIV.Domain.Comum;
 using RSIV.Domain.Enums;
 using RSIV.Infrastructure.Data;
 using RSIV.Infrastructure.Seed;
@@ -31,15 +31,15 @@ public class AdministradorInicialSeederTests
         await ExecutarAsync(Config("Admin@RSIV.com", "senha-inicial-123"));
 
         var admin = await _db.Usuarios.SingleAsync();
-        Assert.Equal("admin@rsiv.com", admin.email);
-        Assert.Equal(PerfilUsuario.Administrador, admin.perfil);
-        Assert.True(BCrypt.Net.BCrypt.Verify("senha-inicial-123", admin.senha_hash));
+        Assert.Equal("admin@rsiv.com", admin.Email);
+        Assert.Equal(PerfilUsuario.Administrador.ToString(), admin.Perfil);
+        Assert.True(BCrypt.Net.BCrypt.Verify("senha-inicial-123", admin.SenhaHash));
     }
 
     [Fact]
     public async Task Nao_cria_quando_ja_existe_algum_usuario()
     {
-        _db.Usuarios.Add(new Usuario { id = Guid.NewGuid(), nome = "Gestor", email = "gestor@rsiv.com", senha_hash = "x" });
+        _db.Usuarios.Add(new Usuario { Id = Guid.NewGuid(), Nome = "Gestor", Email = "gestor@rsiv.com", SenhaHash = "x" });
         await _db.SaveChangesAsync();
 
         await ExecutarAsync(Config("admin@rsiv.com", "senha-inicial-123"));

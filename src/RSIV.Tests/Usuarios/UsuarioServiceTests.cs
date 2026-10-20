@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RSIV.Application.Usuarios.DTOs;
-using RSIV.Domain.Entities;
+using RSIV.Domain.Comum;
 using RSIV.Domain.Enums;
 using RSIV.Domain.Exceptions;
 using RSIV.Infrastructure.Data;
@@ -24,9 +24,9 @@ public class UsuarioServiceTests
     {
         var criado = await Service.CriarAsync(NovoUsuario());
 
-        var usuario = await _db.Usuarios.SingleAsync(u => u.id == criado.Id);
-        Assert.NotEqual("senha-segura-123", usuario.senha_hash);
-        Assert.True(BCrypt.Net.BCrypt.Verify("senha-segura-123", usuario.senha_hash));
+        var usuario = await _db.Usuarios.SingleAsync(u => u.Id == criado.Id);
+        Assert.NotEqual("senha-segura-123", usuario.SenhaHash);
+        Assert.True(BCrypt.Net.BCrypt.Verify("senha-segura-123", usuario.SenhaHash));
     }
 
     [Fact]
@@ -103,8 +103,8 @@ public class UsuarioServiceTests
         await Service.AtualizarAsync(criado.Id,
             new AtualizarUsuarioRequest(null, null, Senha: "nova-senha-456", null, null));
 
-        var usuario = await _db.Usuarios.SingleAsync(u => u.id == criado.Id);
-        Assert.True(BCrypt.Net.BCrypt.Verify("nova-senha-456", usuario.senha_hash));
+        var usuario = await _db.Usuarios.SingleAsync(u => u.Id == criado.Id);
+        Assert.True(BCrypt.Net.BCrypt.Verify("nova-senha-456", usuario.SenhaHash));
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public class UsuarioServiceTests
 
         await Service.ExcluirAsync(criado.Id, usuarioLogadoId: Guid.NewGuid());
 
-        Assert.False(await _db.Usuarios.AnyAsync(u => u.id == criado.Id));
+        Assert.False(await _db.Usuarios.AnyAsync(u => u.Id == criado.Id));
     }
 
     [Fact]
@@ -167,7 +167,7 @@ public class UsuarioServiceTests
             Service.ExcluirAsync(criado.Id, usuarioLogadoId: criado.Id));
 
         Assert.Equal("EXCLUSAO_PROPRIO_USUARIO", Assert.Single(erro.Erros).Codigo);
-        Assert.True(await _db.Usuarios.AnyAsync(u => u.id == criado.Id));
+        Assert.True(await _db.Usuarios.AnyAsync(u => u.Id == criado.Id));
     }
 
     [Fact]
