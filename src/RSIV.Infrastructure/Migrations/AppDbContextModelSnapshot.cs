@@ -22,44 +22,38 @@ namespace RSIV.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("RSIV.Domain.Entities.Canal", b =>
+            modelBuilder.Entity("RSIV.Domain.Entities.Cliente", b =>
                 {
                     b.Property<Guid>("id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("nome")
+                    b.Property<string>("cpf")
                         .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("nome");
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("cpf");
 
-                    b.HasKey("id");
-
-                    b.ToTable("Canal", (string)null);
-                });
-
-            modelBuilder.Entity("RSIV.Domain.Entities.Loja", b =>
-                {
-                    b.Property<Guid>("id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid>("grupo_lojas_id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("grupo_lojas_id");
+                    b.Property<DateTime>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
 
                     b.Property<string>("nome")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("nome");
 
+                    b.Property<DateTime>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
                     b.HasKey("id");
 
-                    b.HasIndex("grupo_lojas_id");
+                    b.HasIndex("cpf")
+                        .IsUnique();
 
-                    b.ToTable("Loja", (string)null);
+                    b.ToTable("Cliente", (string)null);
                 });
 #pragma warning restore 612, 618
         }

@@ -10,7 +10,6 @@ using RSIV.Application.Campanhas;
 using RSIV.Application.Lojas;
 using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
-using RSIV.Infrastructure.Seed;
 using RSIV.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,34 +23,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("Jwt:Key não configurada.");
-var jwtIssuer = builder.Configuration["Jwt:Issuer"]!;
-var jwtAudience = builder.Configuration["Jwt:Audience"]!;
-
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtIssuer,
-            ValidAudience = jwtAudience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
-        };
-        options.Events = TratamentoDeErrosExtensions.EventosJwtPadronizados();
-    });
-
-builder.Services.AddAuthorization();
-
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<ICampanhaService, CampanhaService>();
-builder.Services.AddScoped<IUsuarioService, UsuarioService>();
-builder.Services.AddScoped<ILojaService, LojaService>();
-builder.Services.AddScoped<ICanalService, CanalService>();
+builder.Services.AddScoped<IClienteService, ClienteService>();
 
 var app = builder.Build();
 
