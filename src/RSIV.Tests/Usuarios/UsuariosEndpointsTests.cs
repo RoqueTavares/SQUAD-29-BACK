@@ -130,6 +130,6 @@ public class UsuariosEndpointsTests(ApiFactory factory) : IClassFixture<ApiFacto
             .PostAsJsonAsync("/api/v1/auth/login", new { email = "LOGIN@rsiv.com", senha = "senha-segura-123" });
 
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
-        Assert.Equal("Gestor", (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("perfil").GetString());
+        Assert.Equal("Gestor", (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("usuario").GetProperty("perfil").GetString());
     }
 }

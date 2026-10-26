@@ -1,9 +1,7 @@
-using System.Text;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
+using System.Text.Json.Serialization;
 using RSIV.Api.Errors;
+using RSIV.Api.Seguranca;
 using RSIV.Application.Auth;
 using RSIV.Application.CamposParametro;
 using RSIV.Application.Campanhas;
@@ -26,28 +24,10 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("Jwt:Key não configurada.");
-var jwtIssuer = builder.Configuration["Jwt:Issuer"]!;
-var jwtAudience = builder.Configuration["Jwt:Audience"]!;
-
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtIssuer,
-            ValidAudience = jwtAudience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
-        };
-        options.Events = TratamentoDeErrosExtensions.EventosJwtPadronizados();
-    });
-
+builder.Services.AddAutenticacaoJwt(builder.Configuration);
 builder.Services.AddAuthorization();
+builder.Services.AddCorsFrontend(builder.Configuration);
+builder.Services.AddLimitacaoDeTentativas(builder.Configuration);
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICampanhaService, CampanhaService>();
@@ -73,8 +53,18 @@ using (var scope = app.Services.CreateScope())
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
+{
     app.MapOpenApi();
+}
+else
+{
+    app.UseHsts();
+    if (app.Configuration.GetValue("Https:Redirecionar", true))
+        app.UseHttpsRedirection();
+}
 
+app.UseCors(SegurancaExtensions.PoliticaFrontend);
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

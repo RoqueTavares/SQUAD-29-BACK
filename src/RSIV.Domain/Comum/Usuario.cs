@@ -7,6 +7,7 @@ public class Usuario
     public string Email { get; set; } = null!;
     public string SenhaHash { get; set; } = null!;
     public string Perfil { get; set; } = null!;
+    public bool Ativo { get; set; } = true;
     public Guid? GrupoId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
