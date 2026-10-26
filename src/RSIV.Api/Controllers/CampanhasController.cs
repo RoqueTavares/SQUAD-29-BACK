@@ -9,7 +9,7 @@ namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/campanhas")]
-[Authorize]
+[Authorize(Roles = "Gestor,Administrador")]
 public class CampanhasController(ICampanhaService campanhaService, ICampanhaPublicacaoValidator publicacaoValidator) : ControllerBase
 {
     [HttpPost]
@@ -50,14 +50,6 @@ public class CampanhasController(ICampanhaService campanhaService, ICampanhaPubl
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarCampanhaRequest request)
     {
         var campanha = await campanhaService.AtualizarAsync(id, request) ?? throw CampanhaNaoEncontrada();
-        return Ok(campanha);
-    }
-
-    [HttpPatch("{id:guid}/status")]
-    [Authorize(Roles = "Gestor,Administrador")]
-    public async Task<IActionResult> AlterarStatus(Guid id, [FromBody] AlterarStatusRequest request)
-    {
-        var campanha = await campanhaService.AlterarStatusAsync(id, request) ?? throw CampanhaNaoEncontrada();
         return Ok(campanha);
     }
 

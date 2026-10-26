@@ -171,4 +171,14 @@ public class CampanhaSituacaoEndpointsTests(ApiFactory factory) : IClassFixture<
         db.Campanhas.Add(campanha);
         await db.SaveChangesAsync();
     }
+
+    [Fact]
+    public async Task Nao_existe_endpoint_para_alterar_status_diretamente()
+    {
+        var gestor = factory.CriarClienteAutenticado("Gestor");
+
+        var resposta = await gestor.PatchAsJsonAsync($"/api/v1/campanhas/{Guid.NewGuid()}/status", new { novoStatus = "Ativa" });
+
+        Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
+    }
 }

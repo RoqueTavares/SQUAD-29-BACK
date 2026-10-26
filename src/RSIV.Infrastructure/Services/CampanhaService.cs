@@ -120,16 +120,6 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         return await ToResponseAsync(campanha);
     }
 
-    public async Task<CampanhaResponse?> AlterarStatusAsync(Guid id, AlterarStatusRequest request)
-    {
-        var campanha = await db.Campanhas.FindAsync(id);
-        if (campanha is null) return null;
-
-        campanha.Status = request.NovoStatus;
-        campanha.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync();
-        return await ToResponseAsync(campanha);
-    }
 
     public async Task<bool> ExcluirAsync(Guid id)
     {

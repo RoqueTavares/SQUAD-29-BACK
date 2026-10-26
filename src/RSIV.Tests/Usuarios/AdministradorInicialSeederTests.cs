@@ -71,4 +71,12 @@ public class AdministradorInicialSeederTests
 
         Assert.False(await _db.Usuarios.AnyAsync());
     }
+
+    [Fact]
+    public async Task Nao_cria_com_senha_de_exemplo()
+    {
+        await ExecutarAsync(Config("admin@rsiv.com", "change_me_admin"));
+
+        Assert.Equal(0, await _db.Usuarios.CountAsync());
+    }
 }

@@ -7,7 +7,7 @@ namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/campanhas/{campanhaId:guid}/restricoes")]
-[Authorize]
+[Authorize(Roles = "Gestor,Administrador")]
 public class RestricoesController(IRestricaoCampanhaService restricaoService) : ControllerBase
 {
     [HttpGet]
