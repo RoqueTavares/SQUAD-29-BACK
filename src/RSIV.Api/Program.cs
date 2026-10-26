@@ -12,6 +12,7 @@ using RSIV.Application.TiposBeneficio;
 using RSIV.Application.TiposRegra;
 using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
+using RSIV.Infrastructure.Seed;
 using RSIV.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
