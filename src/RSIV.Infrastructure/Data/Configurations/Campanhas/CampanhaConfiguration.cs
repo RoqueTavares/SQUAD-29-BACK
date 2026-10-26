@@ -23,11 +23,16 @@ public class CampanhaConfiguration : IEntityTypeConfiguration<Campanha>
         builder.Property(x => x.DataFim).HasColumnName("data_fim").HasColumnType("timestamp with time zone");
         builder.Property(x => x.TipoBeneficioId).HasColumnName("tipo_beneficio_id").HasColumnType("uuid");
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
+        builder.Property(x => x.GestorId).HasColumnName("gestor_id").HasColumnType("uuid");
+        builder.Property(x => x.DataDecisao).HasColumnName("data_decisao").HasColumnType("timestamp with time zone");
+        builder.Property(x => x.JustificativaRejeicao).HasColumnName("justificativa_rejeicao").HasColumnType("text");
+        builder.Property(x => x.DataPublicacao).HasColumnName("data_publicacao").HasColumnType("timestamp with time zone");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");
 
         builder.HasIndex(x => x.GrupoId).HasDatabaseName("ix_campanha_grupo_id");
         builder.HasIndex(x => x.TipoBeneficioId).HasDatabaseName("ix_campanha_tipo_beneficio_id");
+        builder.HasIndex(x => x.GestorId).HasDatabaseName("ix_campanha_gestor_id");
 
         builder.HasOne(x => x.Grupo)
             .WithMany(x => x.Campanhas)
@@ -39,6 +44,12 @@ public class CampanhaConfiguration : IEntityTypeConfiguration<Campanha>
             .WithMany(x => x.Campanhas)
             .HasForeignKey(x => x.TipoBeneficioId)
             .HasConstraintName("fk_campanha_tipo_beneficio_tipo_beneficio_id")
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.Gestor)
+            .WithMany()
+            .HasForeignKey(x => x.GestorId)
+            .HasConstraintName("fk_campanha_usuario_gestor_id")
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
