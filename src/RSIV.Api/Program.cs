@@ -50,8 +50,10 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICampanhaService, CampanhaService>();
+builder.Services.AddScoped<ICampanhaPublicacaoValidator, CampanhaPublicacaoValidator>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<ISolicitacaoConsultaService, SolicitacaoConsultaService>();
+builder.Services.AddScoped<ISolicitacaoDecisaoService, SolicitacaoDecisaoService>();
 builder.Services.AddScoped<ITipoBeneficioService, TipoBeneficioService>();
 builder.Services.AddScoped<ITipoRegraService, TipoRegraService>();
 builder.Services.AddScoped<ICampoParametroService, CampoParametroService>();
