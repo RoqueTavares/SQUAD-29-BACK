@@ -1,12 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RSIV.Application.Clientes;
 using RSIV.Application.Clientes.DTOs;
 
 namespace RSIV.Api.Controllers;
 
-// TODO(merge): aplicar [Authorize] quando a base de autenticação (JWT) for integrada à main.
 [ApiController]
 [Route("clientes")]
+[Authorize(Roles = "Administrador,Gestor")]
 public class ClientesController(IClienteService clienteService) : ControllerBase
 {
     [HttpPost]

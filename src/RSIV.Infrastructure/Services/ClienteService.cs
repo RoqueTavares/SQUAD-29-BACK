@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RSIV.Application.Clientes;
 using RSIV.Application.Clientes.DTOs;
-using RSIV.Domain.Entities;
+using RSIV.Domain.Comum;
 using RSIV.Infrastructure.Data;
 
 namespace RSIV.Infrastructure.Services;
@@ -11,24 +11,24 @@ public class ClienteService(AppDbContext db) : IClienteService
     public async Task<(ClienteResponse Cliente, bool Criado)> CriarOuSincronizarAsync(string cpf, string nome)
     {
         var agora = DateTime.UtcNow;
-        var cliente = await db.Clientes.FirstOrDefaultAsync(c => c.cpf == cpf);
+        var cliente = await db.Clientes.FirstOrDefaultAsync(c => c.Cpf == cpf);
 
         if (cliente is not null)
         {
             // CPF já cadastrado: sincroniza os dados vindos do sistema externo.
-            cliente.nome = nome;
-            cliente.updated_at = agora;
+            cliente.Nome = nome;
+            cliente.UpdatedAt = agora;
             await db.SaveChangesAsync();
             return (ToResponse(cliente), false);
         }
 
         cliente = new Cliente
         {
-            id = Guid.NewGuid(),
-            cpf = cpf,
-            nome = nome,
-            created_at = agora,
-            updated_at = agora
+            Id = Guid.NewGuid(),
+            Cpf = cpf,
+            Nome = nome,
+            CreatedAt = agora,
+            UpdatedAt = agora
         };
 
         db.Clientes.Add(cliente);
@@ -43,5 +43,5 @@ public class ClienteService(AppDbContext db) : IClienteService
     }
 
     private static ClienteResponse ToResponse(Cliente c) =>
-        new(c.id, c.cpf, c.nome, c.created_at, c.updated_at);
+        new(c.Id, c.Cpf, c.Nome, c.CreatedAt, c.UpdatedAt ?? c.CreatedAt);
 }

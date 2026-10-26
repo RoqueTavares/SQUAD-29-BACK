@@ -6,6 +6,7 @@ namespace RSIV.Domain.Comum;
 public class Cliente
 {
     public Guid Id { get; set; }
+    public string Cpf { get; set; } = null!;
     public string Nome { get; set; } = null!;
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
