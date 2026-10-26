@@ -48,6 +48,7 @@ public class AdministradorInicialSeederTests
             Perfil = nameof(PerfilUsuario.Gestor),
             CreatedAt = DateTime.UtcNow
         });
+        _db.Usuarios.Add(new Usuario { Id = Guid.NewGuid(), Nome = "Gestor", Email = "gestor@rsiv.com", SenhaHash = "x", Perfil = "Gestor" });
         await _db.SaveChangesAsync();
 
         await ExecutarAsync(Config("admin@rsiv.com", "senha-inicial-123"));

@@ -1,13 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using RSIV.Domain.Campanhas;
-using RSIV.Domain.Comum;
-using RSIV.Domain.Vendas;
+using RSIV.Domain.Entities;
 
 namespace RSIV.Infrastructure.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public DbSet<GrupoLojas> GruposLojas => Set<GrupoLojas>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Canal> Canais => Set<Canal>();
     public DbSet<TipoBeneficio> TiposBeneficio => Set<TipoBeneficio>();
@@ -29,6 +26,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Cliente>(e =>
+        {
+            e.ToTable("Cliente");
+            e.HasKey(c => c.id);
+            e.Property(c => c.id).HasColumnName("id");
+            e.Property(c => c.cpf).HasColumnName("cpf").HasMaxLength(11).IsRequired();
+            e.Property(c => c.nome).HasColumnName("nome").IsRequired();
+            e.Property(c => c.created_at).HasColumnName("created_at").IsRequired();
+            e.Property(c => c.updated_at).HasColumnName("updated_at").IsRequired();
+            e.HasIndex(c => c.cpf).IsUnique();
+        });
     }
 }

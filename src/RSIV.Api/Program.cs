@@ -5,11 +5,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using RSIV.Api.Errors;
 using RSIV.Application.Auth;
+using RSIV.Application.CamposParametro;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Solicitacoes;
+using RSIV.Application.TiposBeneficio;
+using RSIV.Application.TiposRegra;
 using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
-using RSIV.Infrastructure.Seed;
 using RSIV.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,6 +52,9 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICampanhaService, CampanhaService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<ISolicitacaoConsultaService, SolicitacaoConsultaService>();
+builder.Services.AddScoped<ITipoBeneficioService, TipoBeneficioService>();
+builder.Services.AddScoped<ITipoRegraService, TipoRegraService>();
+builder.Services.AddScoped<ICampoParametroService, CampoParametroService>();
 
 var app = builder.Build();
 

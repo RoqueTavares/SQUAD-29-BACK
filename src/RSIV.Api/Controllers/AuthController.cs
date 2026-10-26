@@ -5,7 +5,7 @@ using RSIV.Domain.Exceptions;
 namespace RSIV.Api.Controllers;
 
 [ApiController]
-[Route("auth")]
+[Route("api/v1/auth")]
 public class AuthController(IAuthService authService) : ControllerBase
 {
     [HttpPost("login")]
