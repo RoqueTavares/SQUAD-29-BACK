@@ -48,12 +48,12 @@ public class AdministradorInicialSeederTests
             Perfil = nameof(PerfilUsuario.Gestor),
             CreatedAt = DateTime.UtcNow
         });
-        _db.Usuarios.Add(new Usuario { Id = Guid.NewGuid(), Nome = "Gestor", Email = "gestor@rsiv.com", SenhaHash = "x", Perfil = "Gestor" });
+        _db.Usuarios.Add(new Usuario { Id = Guid.NewGuid(), Nome = "Gestor", Email = "outro@rsiv.com", SenhaHash = "x", Perfil = "Gestor" });
         await _db.SaveChangesAsync();
 
         await ExecutarAsync(Config("admin@rsiv.com", "senha-inicial-123"));
 
-        Assert.Equal(1, await _db.Usuarios.CountAsync());
+        Assert.Equal(2, await _db.Usuarios.CountAsync());
     }
 
     [Fact]

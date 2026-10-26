@@ -23,7 +23,7 @@ public class CanalServiceTests : IDisposable
     [Fact]
     public async Task Criar_ComNomeValido_CriaCanal()
     {
-        var canal = await _service.CriarAsync(new CriarCanalRequest("Instagram"));
+        var canal = await _service.CriarAsync(new CriarCanalRequest("Instagram", "Ativo"));
 
         Assert.NotEqual(Guid.Empty, canal.Id);
         Assert.Equal("Instagram", canal.Nome);
@@ -32,9 +32,9 @@ public class CanalServiceTests : IDisposable
     [Fact]
     public async Task Listar_RetornaPaginado()
     {
-        await _service.CriarAsync(new CriarCanalRequest("Canal A"));
-        await _service.CriarAsync(new CriarCanalRequest("Canal B"));
-        await _service.CriarAsync(new CriarCanalRequest("Canal C"));
+        await _service.CriarAsync(new CriarCanalRequest("Canal A", "Ativo"));
+        await _service.CriarAsync(new CriarCanalRequest("Canal B", "Ativo"));
+        await _service.CriarAsync(new CriarCanalRequest("Canal C", "Ativo"));
 
         var pagina = await _service.ListarAsync(page: 1, pageSize: 2);
 
@@ -47,9 +47,9 @@ public class CanalServiceTests : IDisposable
     [Fact]
     public async Task Atualizar_Existente_AlteraNome()
     {
-        var criado = await _service.CriarAsync(new CriarCanalRequest("Instagram"));
+        var criado = await _service.CriarAsync(new CriarCanalRequest("Instagram", "Ativo"));
 
-        var atualizado = await _service.AtualizarAsync(criado.Id, new AtualizarCanalRequest("Instagram Ads"));
+        var atualizado = await _service.AtualizarAsync(criado.Id, new AtualizarCanalRequest("Instagram Ads", null));
 
         Assert.NotNull(atualizado);
         Assert.Equal("Instagram Ads", atualizado!.Nome);
@@ -64,7 +64,7 @@ public class CanalServiceTests : IDisposable
     [Fact]
     public async Task Excluir_Existente_Remove()
     {
-        var criado = await _service.CriarAsync(new CriarCanalRequest("Instagram"));
+        var criado = await _service.CriarAsync(new CriarCanalRequest("Instagram", "Ativo"));
 
         var excluido = await _service.ExcluirAsync(criado.Id);
 

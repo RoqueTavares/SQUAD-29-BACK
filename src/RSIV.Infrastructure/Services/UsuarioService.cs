@@ -78,6 +78,9 @@ public class UsuarioService(AppDbContext db) : IUsuarioService
 
         if (request.Perfil is not null) usuario.Perfil = request.Perfil.Value.ToString();
         if (request.GrupoId is not null) usuario.GrupoId = request.GrupoId;
+
+        if (request.Ativo is not null) usuario.Ativo = request.Ativo.Value;
+        if (request.Ativo is false) await RevogarSessoesAsync(id);
         usuario.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
@@ -93,6 +96,17 @@ public class UsuarioService(AppDbContext db) : IUsuarioService
 
         db.Usuarios.Remove(usuario);
         await db.SaveChangesAsync();
+    }
+
+    private async Task RevogarSessoesAsync(Guid usuarioId)
+    {
+        var agora = DateTime.UtcNow;
+        var ativos = await db.RefreshTokens
+            .Where(t => t.UsuarioId == usuarioId && t.RevogadoEm == null)
+            .ToListAsync();
+
+        foreach (var token in ativos)
+            token.RevogadoEm = agora;
     }
 
     private async Task<Usuario> BuscarAsync(Guid id) =>
