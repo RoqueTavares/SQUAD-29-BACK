@@ -21,6 +21,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("RateLimit:TentativasPorMinuto", "1000");
+        builder.UseSetting("Jwt:Key", "chave-de-teste-apenas-para-testes-automatizados");
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();

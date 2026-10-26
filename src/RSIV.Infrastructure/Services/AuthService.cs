@@ -15,13 +15,17 @@ namespace RSIV.Infrastructure.Services;
 public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
 {
     private const int TamanhoRefreshTokenBytes = 64;
+    private static readonly string HashFicticio = BCrypt.Net.BCrypt.HashPassword("senha-ficticia-para-tempo-constante");
 
     public async Task<SessaoAutenticada?> LoginAsync(LoginCommand command)
     {
         var email = EmailNormalizador.Normalizar(command.Email);
         var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == email);
 
-        if (usuario is null || !usuario.Ativo || !BCrypt.Net.BCrypt.Verify(command.Senha, usuario.SenhaHash))
+        // Confere a senha mesmo sem usuário, para o tempo de resposta não revelar quais e-mails existem.
+        var senhaConfere = BCrypt.Net.BCrypt.Verify(command.Senha, usuario?.SenhaHash ?? HashFicticio);
+
+        if (usuario is null || !usuario.Ativo || !senhaConfere)
             return null;
 
         var sessao = EmitirSessao(usuario);
