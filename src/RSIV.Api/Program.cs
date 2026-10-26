@@ -11,6 +11,8 @@ using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
 using RSIV.Infrastructure.Seed;
 using RSIV.Infrastructure.Services;
+using RSIV.Domain.Campanhas;
+using RSIV.Domain.Campanhas.Avaliadores;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +51,10 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICampanhaService, CampanhaService>();
 builder.Services.AddScoped<ICampanhaRegraService, CampanhaRegraService>();
+builder.Services.AddScoped<IAvaliadorRegra, AvaliadorValorMinimo>();
+builder.Services.AddScoped<IAvaliadorRegra, AvaliadorItemEspecifico>();
+builder.Services.AddScoped<IAvaliadorRegra, AvaliadorCategoria>();
+builder.Services.AddScoped<MotorDeRegras>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<ISolicitacaoConsultaService, SolicitacaoConsultaService>();
 
