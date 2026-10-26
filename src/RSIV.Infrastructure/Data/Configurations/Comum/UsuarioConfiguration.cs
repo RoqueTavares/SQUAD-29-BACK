@@ -10,7 +10,7 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
     {
         builder.ToTable("Usuario", t =>
         {
-            t.HasCheckConstraint("ck_usuario_perfil", "perfil IN ('ADMINISTRADOR', 'GESTOR', 'SUPER_ADMIN')");
+            t.HasCheckConstraint("ck_usuario_perfil", "perfil IN ('Administrador', 'Gestor')");
         });
 
         builder.HasKey(x => x.Id).HasName("pk_usuario");
@@ -20,6 +20,7 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.Property(x => x.Email).HasColumnName("email").HasMaxLength(255).IsRequired();
         builder.Property(x => x.SenhaHash).HasColumnName("senha_hash").HasMaxLength(255).IsRequired();
         builder.Property(x => x.Perfil).HasColumnName("perfil").HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Ativo).HasColumnName("ativo").HasDefaultValue(true);
         builder.Property(x => x.GrupoId).HasColumnName("grupo_id").HasColumnType("uuid");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");

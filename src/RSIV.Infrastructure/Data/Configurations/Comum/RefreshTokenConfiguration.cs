@@ -10,17 +10,21 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
     {
         builder.ToTable("Refresh_Token");
 
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
-        builder.Property(x => x.CreatedAt).HasColumnType("timestamp with time zone");
-        builder.Property(x => x.ExpiraEm).HasColumnType("timestamp with time zone");
-        builder.Property(x => x.RevogadoEm).HasColumnType("timestamp with time zone");
+        builder.HasKey(x => x.Id).HasName("pk_refresh_token");
 
-        builder.HasIndex(x => x.TokenHash).IsUnique();
+        builder.Property(x => x.Id).HasColumnName("id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()");
+        builder.Property(x => x.UsuarioId).HasColumnName("usuario_id").HasColumnType("uuid");
+        builder.Property(x => x.TokenHash).HasColumnName("token_hash").HasMaxLength(64).IsRequired();
+        builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
+        builder.Property(x => x.ExpiraEm).HasColumnName("expira_em").HasColumnType("timestamp with time zone");
+        builder.Property(x => x.RevogadoEm).HasColumnName("revogado_em").HasColumnType("timestamp with time zone");
+
+        builder.HasIndex(x => x.TokenHash).IsUnique().HasDatabaseName("ux_refresh_token_token_hash");
 
         builder.HasOne(x => x.Usuario)
             .WithMany()
             .HasForeignKey(x => x.UsuarioId)
+            .HasConstraintName("fk_refresh_token_usuario_usuario_id")
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

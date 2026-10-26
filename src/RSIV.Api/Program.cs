@@ -4,6 +4,7 @@ using RSIV.Api.Errors;
 using RSIV.Api.Seguranca;
 using RSIV.Application.Auth;
 using RSIV.Application.CamposParametro;
+using RSIV.Application.Clientes;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Solicitacoes;
 using RSIV.Application.TiposBeneficio;
@@ -39,6 +40,7 @@ builder.Services.AddScoped<ISolicitacaoDecisaoService, SolicitacaoDecisaoService
 builder.Services.AddScoped<ITipoBeneficioService, TipoBeneficioService>();
 builder.Services.AddScoped<ITipoRegraService, TipoRegraService>();
 builder.Services.AddScoped<ICampoParametroService, CampoParametroService>();
+builder.Services.AddScoped<IClienteService, ClienteService>();
 
 var app = builder.Build();
 
