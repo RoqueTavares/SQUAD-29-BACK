@@ -11,6 +11,8 @@ namespace RSIV.Infrastructure.Services;
 
 public class CampanhaService(AppDbContext db) : ICampanhaService
 {
+    private const int TamanhoMaximoPagina = 100;
+
     private static readonly HashSet<string> StatusEditaveis =
     [
         StatusCampanha.Rascunho,
@@ -46,6 +48,8 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
 
     public async Task<PagedResult<CampanhaResponse>> ListarAsync(int page, int pageSize, string? status, string? situacao)
     {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, TamanhoMaximoPagina);
         var query = db.Campanhas.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))

@@ -66,6 +66,19 @@ public class CampanhaSituacaoEndpointsTests(ApiFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task Paginacao_respeita_limites_minimo_e_maximo()
+    {
+        var administrador = factory.CriarClienteAutenticado("Administrador");
+
+        var minimo = await administrador.GetFromJsonAsync<JsonElement>("/api/v1/campanhas?page=-3&pageSize=0");
+        Assert.Equal(1, minimo.GetProperty("page").GetInt32());
+        Assert.Equal(1, minimo.GetProperty("pageSize").GetInt32());
+
+        var maximo = await administrador.GetFromJsonAsync<JsonElement>("/api/v1/campanhas?pageSize=1000");
+        Assert.Equal(100, maximo.GetProperty("pageSize").GetInt32());
+    }
+
+    [Fact]
     public async Task Pendencias_de_campanha_completa_retornam_lista_vazia()
     {
         var campanhaId = Guid.NewGuid();
