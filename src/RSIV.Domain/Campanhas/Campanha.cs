@@ -12,11 +12,17 @@ public class Campanha
     public DateTime DataFim { get; set; }
     public Guid TipoBeneficioId { get; set; }
     public string Status { get; set; } = null!;
+    public Guid? GestorId { get; set; }
+    public DateTime? DataDecisao { get; set; }
+    public string? JustificativaRejeicao { get; set; }
+    public DateTime? DataPublicacao { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
     public GrupoLojas Grupo { get; set; } = null!;
     public TipoBeneficio TipoBeneficio { get; set; } = null!;
+    public Usuario? Gestor { get; set; }
+    public RestricaoCampanha? Restricao { get; set; }
     public ICollection<CampanhaLoja> Lojas { get; set; } = new List<CampanhaLoja>();
     public ICollection<CampanhaCanal> Canais { get; set; } = new List<CampanhaCanal>();
     public ICollection<CampanhaRegra> Regras { get; set; } = new List<CampanhaRegra>();

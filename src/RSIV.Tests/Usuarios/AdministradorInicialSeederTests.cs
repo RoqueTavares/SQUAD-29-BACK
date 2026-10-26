@@ -39,7 +39,15 @@ public class AdministradorInicialSeederTests
     [Fact]
     public async Task Nao_cria_quando_ja_existe_algum_usuario()
     {
-        _db.Usuarios.Add(new Usuario { Id = Guid.NewGuid(), Nome = "Gestor", Email = "gestor@rsiv.com", SenhaHash = "x" });
+        _db.Usuarios.Add(new Usuario
+        {
+            Id = Guid.NewGuid(),
+            Nome = "Gestor",
+            Email = "gestor@rsiv.com",
+            SenhaHash = "x",
+            Perfil = nameof(PerfilUsuario.Gestor),
+            CreatedAt = DateTime.UtcNow
+        });
         await _db.SaveChangesAsync();
 
         await ExecutarAsync(Config("admin@rsiv.com", "senha-inicial-123"));

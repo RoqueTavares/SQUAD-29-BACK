@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using RSIV.Api.Errors;
 using RSIV.Application.Auth;
 using RSIV.Application.Campanhas;
+using RSIV.Application.Solicitacoes;
 using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
 using RSIV.Infrastructure.Seed;
@@ -48,6 +49,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICampanhaService, CampanhaService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<ISolicitacaoConsultaService, SolicitacaoConsultaService>();
 
 var app = builder.Build();
 

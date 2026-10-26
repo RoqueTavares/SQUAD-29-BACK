@@ -19,6 +19,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CampanhaLoja> CampanhasLojas => Set<CampanhaLoja>();
     public DbSet<CampanhaCanal> CampanhasCanais => Set<CampanhaCanal>();
     public DbSet<CampanhaRegra> CampanhasRegras => Set<CampanhaRegra>();
+    public DbSet<RestricaoCampanha> RestricoesCampanha => Set<RestricaoCampanha>();
     public DbSet<SolicitacaoPublicacao> SolicitacoesPublicacao => Set<SolicitacaoPublicacao>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
     public DbSet<VoucherHistorico> VouchersHistorico => Set<VoucherHistorico>();
