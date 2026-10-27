@@ -2,18 +2,20 @@ using Microsoft.EntityFrameworkCore;
 using RSIV.Domain.Campanhas;
 using RSIV.Domain.Comum;
 using RSIV.Domain.Vendas;
+using RSIV.Infrastructure.Data.Configurations.Comum;
 
 namespace RSIV.Infrastructure.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public DbSet<GrupoLojas> GruposLojas => Set<GrupoLojas>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Canal> Canais => Set<Canal>();
     public DbSet<TipoBeneficio> TiposBeneficio => Set<TipoBeneficio>();
     public DbSet<TipoRegra> TiposRegra => Set<TipoRegra>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Loja> Lojas => Set<Loja>();
+    public DbSet<GrupoLojas> GruposLojas => Set<GrupoLojas>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<CampoParametro> CamposParametro => Set<CampoParametro>();
     public DbSet<Campanha> Campanhas => Set<Campanha>();
     public DbSet<CampanhaLoja> CampanhasLojas => Set<CampanhaLoja>();
@@ -29,6 +31,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

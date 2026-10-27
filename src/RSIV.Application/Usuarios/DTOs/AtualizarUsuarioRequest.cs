@@ -16,5 +16,7 @@ public record AtualizarUsuarioRequest(
 
     PerfilUsuario? Perfil,
 
-    Guid? GrupoId
+    Guid? GrupoId,
+
+    bool? Ativo = null
 );

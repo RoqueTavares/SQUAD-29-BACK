@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RSIV.Application.Solicitacoes;
+using RSIV.Application.Solicitacoes.DTOs;
 using RSIV.Domain.Exceptions;
 
 namespace RSIV.Api.Controllers;
@@ -9,7 +10,9 @@ namespace RSIV.Api.Controllers;
 [ApiController]
 [Route("solicitacoes")]
 [Authorize(Roles = "Gestor,GESTOR,Administrador,ADMINISTRADOR")]
-public class SolicitacoesController(ISolicitacaoConsultaService consulta) : ControllerBase
+public class SolicitacoesController(
+    ISolicitacaoConsultaService consulta,
+    ISolicitacaoDecisaoService decisao) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Listar(
@@ -26,6 +29,22 @@ public class SolicitacoesController(ISolicitacaoConsultaService consulta) : Cont
     {
         var detalhe = await consulta.ObterPorIdAsync(id, EhGestor(), UsuarioLogadoId());
         return Ok(detalhe);
+    }
+
+    [HttpPatch("{id:guid}/aprovar")]
+    [Authorize(Roles = "Gestor,GESTOR")]
+    public async Task<IActionResult> Aprovar(Guid id)
+    {
+        await decisao.AprovarAsync(id, UsuarioLogadoId());
+        return Ok(await consulta.ObterPorIdAsync(id, EhGestor(), UsuarioLogadoId()));
+    }
+
+    [HttpPatch("{id:guid}/rejeitar")]
+    [Authorize(Roles = "Gestor,GESTOR")]
+    public async Task<IActionResult> Rejeitar(Guid id, [FromBody] RejeitarSolicitacaoRequest request)
+    {
+        await decisao.RejeitarAsync(id, UsuarioLogadoId(), request);
+        return Ok(await consulta.ObterPorIdAsync(id, EhGestor(), UsuarioLogadoId()));
     }
 
     private bool EhGestor() => User.IsInRole("Gestor") || User.IsInRole("GESTOR");

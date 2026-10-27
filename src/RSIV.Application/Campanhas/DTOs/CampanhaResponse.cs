@@ -1,3 +1,5 @@
+using RSIV.Domain.Enums;
+
 namespace RSIV.Application.Campanhas.DTOs;
 
 public record CampanhaResponse(
@@ -10,6 +12,8 @@ public record CampanhaResponse(
     Guid TipoBeneficioId,
     List<Guid> LojaIds,
     List<Guid> CanalIds,
+    DateTime? DataPublicacao,
+    SituacaoCampanha Situacao,
     DateTime CreatedAt,
     DateTime UpdatedAt
 );

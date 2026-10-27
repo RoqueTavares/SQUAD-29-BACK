@@ -23,8 +23,12 @@ services:
     restart: unless-stopped
     environment:
       ConnectionStrings__Default: "Host=db;Database=rsiv;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ASPNETCORE_HTTP_PORTS: "8080"
+      Jwt__Key: ${JWT_KEY:?Defina JWT_KEY no .env (mínimo 32 caracteres)}
+      Cors__Origens__0: ${FRONT_ORIGEM:-http://localhost:3000}
+      # Este container expõe apenas HTTP local. Em produção, atrás de um proxy com TLS, mantenha Https__Redirecionar=true.
+      Https__Redirecionar: ${HTTPS_REDIRECIONAR:-false}
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
       Seed__AdminSenha: ${SEED_ADMIN_SENHA:-}
     ports:

@@ -1,12 +1,14 @@
-using System.Text;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
+using System.Text.Json.Serialization;
 using RSIV.Api.Errors;
+using RSIV.Api.Seguranca;
 using RSIV.Application.Auth;
+using RSIV.Application.CamposParametro;
+using RSIV.Application.Clientes;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Solicitacoes;
+using RSIV.Application.TiposBeneficio;
+using RSIV.Application.TiposRegra;
 using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
 using RSIV.Infrastructure.Seed;
@@ -25,28 +27,10 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
-var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? throw new InvalidOperationException("Jwt:Key não configurada.");
-var jwtIssuer = builder.Configuration["Jwt:Issuer"]!;
-var jwtAudience = builder.Configuration["Jwt:Audience"]!;
-
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtIssuer,
-            ValidAudience = jwtAudience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
-        };
-        options.Events = TratamentoDeErrosExtensions.EventosJwtPadronizados();
-    });
-
+builder.Services.AddAutenticacaoJwt(builder.Configuration);
 builder.Services.AddAuthorization();
+builder.Services.AddCorsFrontend(builder.Configuration);
+builder.Services.AddLimitacaoDeTentativas(builder.Configuration);
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICampanhaService, CampanhaService>();
@@ -55,8 +39,15 @@ builder.Services.AddScoped<IAvaliadorRegra, AvaliadorValorMinimo>();
 builder.Services.AddScoped<IAvaliadorRegra, AvaliadorItemEspecifico>();
 builder.Services.AddScoped<IAvaliadorRegra, AvaliadorCategoria>();
 builder.Services.AddScoped<MotorDeRegras>();
+builder.Services.AddScoped<ICampanhaPublicacaoValidator, CampanhaPublicacaoValidator>();
+builder.Services.AddScoped<IRestricaoCampanhaService, RestricaoCampanhaService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<ISolicitacaoConsultaService, SolicitacaoConsultaService>();
+builder.Services.AddScoped<ISolicitacaoDecisaoService, SolicitacaoDecisaoService>();
+builder.Services.AddScoped<ITipoBeneficioService, TipoBeneficioService>();
+builder.Services.AddScoped<ITipoRegraService, TipoRegraService>();
+builder.Services.AddScoped<ICampoParametroService, CampoParametroService>();
+builder.Services.AddScoped<IClienteService, ClienteService>();
 
 var app = builder.Build();
 
@@ -71,8 +62,18 @@ using (var scope = app.Services.CreateScope())
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
+{
     app.MapOpenApi();
+}
+else
+{
+    app.UseHsts();
+    if (app.Configuration.GetValue("Https:Redirecionar", true))
+        app.UseHttpsRedirection();
+}
 
+app.UseCors(SegurancaExtensions.PoliticaFrontend);
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

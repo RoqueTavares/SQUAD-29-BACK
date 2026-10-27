@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Campanhas.DTOs;
@@ -10,6 +11,8 @@ namespace RSIV.Infrastructure.Services;
 
 public class CampanhaService(AppDbContext db) : ICampanhaService
 {
+    private const int TamanhoMaximoPagina = 100;
+
     private static readonly HashSet<string> StatusEditaveis =
     [
         StatusCampanha.Rascunho,
@@ -43,12 +46,23 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         return await ToResponseAsync(campanha);
     }
 
-    public async Task<PagedResult<CampanhaResponse>> ListarAsync(int page, int pageSize, string? status)
+    public async Task<PagedResult<CampanhaResponse>> ListarAsync(int page, int pageSize, string? status, string? situacao)
     {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, TamanhoMaximoPagina);
         var query = db.Campanhas.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
             query = query.Where(c => c.Status == status);
+
+        if (!string.IsNullOrWhiteSpace(situacao))
+        {
+            if (!Enum.TryParse<SituacaoCampanha>(situacao, ignoreCase: true, out var situacaoFiltro) || !Enum.IsDefined(situacaoFiltro))
+                throw new ValidacaoException("SITUACAO_INVALIDA",
+                    "Situação inválida. Use Inativa, Agendada, Ativa ou Encerrada.", "situacao");
+
+            query = query.Where(PredicadoSituacao(situacaoFiltro, DateTime.UtcNow.Date));
+        }
 
         var total = await query.CountAsync();
         var items = await query
@@ -106,16 +120,6 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         return await ToResponseAsync(campanha);
     }
 
-    public async Task<CampanhaResponse?> AlterarStatusAsync(Guid id, AlterarStatusRequest request)
-    {
-        var campanha = await db.Campanhas.FindAsync(id);
-        if (campanha is null) return null;
-
-        campanha.Status = request.NovoStatus;
-        campanha.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync();
-        return await ToResponseAsync(campanha);
-    }
 
     public async Task<bool> ExcluirAsync(Guid id)
     {
@@ -153,8 +157,28 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             campanha.TipoBeneficioId,
             lojaIds,
             canalIds,
+            campanha.DataPublicacao,
+            CalcularSituacao(campanha, DateTime.UtcNow.Date),
             campanha.CreatedAt,
             campanha.UpdatedAt ?? campanha.CreatedAt
         );
     }
+
+    private static SituacaoCampanha CalcularSituacao(Campanha campanha, DateTime hoje)
+    {
+        if (campanha.DataPublicacao is null) return SituacaoCampanha.Inativa;
+        if (hoje < campanha.DataInicio.Date) return SituacaoCampanha.Agendada;
+        if (hoje > campanha.DataFim.Date) return SituacaoCampanha.Encerrada;
+        return SituacaoCampanha.Ativa;
+    }
+
+    // Mesma regra de CalcularSituacao, traduzida para SQL pelo EF.
+    private static Expression<Func<Campanha, bool>> PredicadoSituacao(SituacaoCampanha situacao, DateTime hoje) =>
+        situacao switch
+        {
+            SituacaoCampanha.Inativa => c => c.DataPublicacao == null,
+            SituacaoCampanha.Agendada => c => c.DataPublicacao != null && hoje < c.DataInicio.Date,
+            SituacaoCampanha.Ativa => c => c.DataPublicacao != null && c.DataInicio.Date <= hoje && hoje <= c.DataFim.Date,
+            _ => c => c.DataPublicacao != null && hoje > c.DataFim.Date
+        };
 }
