@@ -162,7 +162,7 @@ public class CampanhaSituacaoEndpointsTests(ApiFactory factory) : IClassFixture<
             campanha.Regras.Add(new CampanhaRegra
             {
                 Id = Guid.NewGuid(),
-                TipoRegra = new TipoRegra { Id = Guid.NewGuid(), Codigo = "PERC", Nome = "Percentual", CreatedAt = agora },
+                TipoRegra = new TipoRegra { Id = Guid.NewGuid(), Codigo = TipoRegraCodigo.ValorMinimo, Nome = "Valor mínimo", CreatedAt = agora },
                 Valor = 10,
                 CreatedAt = agora
             });

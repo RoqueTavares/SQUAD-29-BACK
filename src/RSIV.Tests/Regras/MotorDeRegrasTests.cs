@@ -31,6 +31,14 @@ public class MotorDeRegrasTests
     }
 
     [Fact]
+    public void Valor_acima_do_minimo_aprova()
+    {
+        var campanha = CampanhaCom(RegraValorMinimo(100m));
+
+        Assert.True(Motor.Avaliar(campanha, Contexto(250m)));
+    }
+
+    [Fact]
     public void Valor_abaixo_do_minimo_reprova()
     {
         var campanha = CampanhaCom(RegraValorMinimo(100m));
@@ -45,6 +53,17 @@ public class MotorDeRegrasTests
         var campanha = CampanhaCom(RegraItem(produto));
 
         Assert.True(Motor.Avaliar(campanha, Contexto(50m, Item(produto: produto))));
+    }
+
+    [Fact]
+    public void Item_especifico_presente_entre_outros_itens_aprova()
+    {
+        var produto = Guid.NewGuid();
+        var campanha = CampanhaCom(RegraItem(produto));
+
+        var contexto = Contexto(80m, Item(), Item(produto: produto), Item());
+
+        Assert.True(Motor.Avaliar(campanha, contexto));
     }
 
     [Fact]
@@ -99,6 +118,36 @@ public class MotorDeRegrasTests
         var contexto = Contexto(120m, Item(produto: Guid.NewGuid()));
 
         Assert.False(Motor.Avaliar(campanha, contexto));
+    }
+
+    [Fact]
+    public void Multiplas_regras_nenhuma_satisfeita_reprova()
+    {
+        var campanha = CampanhaCom(
+            RegraValorMinimo(100m),
+            RegraItem(Guid.NewGuid()),
+            RegraCategoria(Guid.NewGuid()));
+
+        var contexto = Contexto(20m, Item(produto: Guid.NewGuid(), categoria: Guid.NewGuid()));
+
+        Assert.False(Motor.Avaliar(campanha, contexto));
+    }
+
+    // Regras que o validador de publicação barra: mesmo que cheguem ao motor, nunca aprovam.
+    public static TheoryData<CampanhaRegra> RegrasMalConfiguradas => new()
+    {
+        new CampanhaRegra { Id = Guid.NewGuid(), Valor = null, TipoRegra = Tipo(TipoRegraCodigo.ValorMinimo) },
+        RegraItem(),
+        RegraCategoria(),
+    };
+
+    [Theory]
+    [MemberData(nameof(RegrasMalConfiguradas))]
+    public void Regra_mal_configurada_nunca_aprova(CampanhaRegra regra)
+    {
+        var campanha = CampanhaCom(regra);
+
+        Assert.False(Motor.Avaliar(campanha, Contexto(1_000m, Item(categoria: Guid.NewGuid()))));
     }
 
     [Fact]

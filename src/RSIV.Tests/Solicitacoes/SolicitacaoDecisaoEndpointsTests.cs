@@ -59,6 +59,29 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
     }
 
     [Fact]
+    public async Task Aprovar_com_regra_invalida_retorna_400_e_nao_publica()
+    {
+        var solicitacaoId = Guid.NewGuid();
+        await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true, valorDaRegra: 0));
+        var gestor = factory.CriarClienteAutenticado("Gestor");
+
+        var resposta = await gestor.PatchAsync($"/solicitacoes/{solicitacaoId}/aprovar", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        var erro = Assert.Single(await RespostaErro.LerErrosAsync(resposta));
+        Assert.Equal("REGRA_INVALIDA", erro.Codigo());
+        Assert.Equal("regras[0].valor", erro.Campo());
+
+        await factory.ExecutarNoBancoAsync(async db =>
+        {
+            var solicitacao = await db.SolicitacoesPublicacao.Include(s => s.Campanha).SingleAsync(s => s.Id == solicitacaoId);
+            Assert.Equal(StatusCampanha.AguardandoAnalise, solicitacao.Status);
+            Assert.Equal(StatusCampanha.AguardandoAnalise, solicitacao.Campanha.Status);
+            Assert.Null(solicitacao.Campanha.DataPublicacao);
+        });
+    }
+
+    [Fact]
     public async Task Aprovar_solicitacao_ja_decidida_retorna_409()
     {
         var solicitacaoId = Guid.NewGuid();
@@ -138,7 +161,8 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
         AppDbContext db,
         Guid solicitacaoId,
         bool completa,
-        string status = StatusCampanha.AguardandoAnalise)
+        string status = StatusCampanha.AguardandoAnalise,
+        decimal valorDaRegra = 10)
     {
         var agora = DateTime.UtcNow;
         var solicitante = new Usuario
@@ -164,7 +188,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
 
         if (completa)
         {
-            var tipoRegra = new TipoRegra { Id = Guid.NewGuid(), Codigo = "PERC", Nome = "Percentual", CreatedAt = agora };
+            var tipoRegra = new TipoRegra { Id = Guid.NewGuid(), Codigo = TipoRegraCodigo.ValorMinimo, Nome = "Valor mínimo", CreatedAt = agora };
             campanha.Restricao = new RestricaoCampanha
             {
                 Id = Guid.NewGuid(),
@@ -177,7 +201,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
             {
                 Id = Guid.NewGuid(),
                 TipoRegra = tipoRegra,
-                Valor = 10,
+                Valor = valorDaRegra,
                 CreatedAt = agora
             });
         }
