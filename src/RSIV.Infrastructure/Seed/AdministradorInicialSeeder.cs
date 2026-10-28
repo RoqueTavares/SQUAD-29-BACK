@@ -10,6 +10,7 @@ namespace RSIV.Infrastructure.Seed;
 public static class AdministradorInicialSeeder
 {
     private const int TamanhoMinimoSenha = 8;
+    private const string MarcadorSenhaDeExemplo = "change_me";
 
     public static async Task ExecutarAsync(AppDbContext db, IConfiguration config, ILogger logger)
     {
@@ -17,6 +18,12 @@ public static class AdministradorInicialSeeder
         var senha = config["Seed:AdminSenha"];
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(senha))
             return;
+
+        if (senha.Contains(MarcadorSenhaDeExemplo, StringComparison.OrdinalIgnoreCase))
+        {
+            logger.LogWarning("Administrador inicial não criado: Seed:AdminSenha usa o valor de exemplo. Defina uma senha própria.");
+            return;
+        }
 
         if (senha.Length < TamanhoMinimoSenha)
         {

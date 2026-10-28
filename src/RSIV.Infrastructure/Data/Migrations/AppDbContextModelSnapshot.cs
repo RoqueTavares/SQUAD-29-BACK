@@ -628,6 +628,12 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<string>("Cpf")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("cpf");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -646,6 +652,10 @@ namespace RSIV.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_cliente");
+
+                    b.HasIndex("Cpf")
+                        .IsUnique()
+                        .HasDatabaseName("ux_cliente_cpf");
 
                     b.ToTable("Cliente", (string)null);
                 });
@@ -779,6 +789,50 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.ToTable("Loja", (string)null);
                 });
 
+            modelBuilder.Entity("RSIV.Domain.Comum.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_em");
+
+                    b.Property<DateTime?>("RevogadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revogado_em");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_refresh_token");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_refresh_token_token_hash");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("Refresh_Token", (string)null);
+                });
+
             modelBuilder.Entity("RSIV.Domain.Comum.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -786,6 +840,12 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("ativo");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -837,7 +897,7 @@ namespace RSIV.Infrastructure.Data.Migrations
 
                     b.ToTable("Usuario", null, t =>
                         {
-                            t.HasCheckConstraint("ck_usuario_perfil", "perfil IN ('ADMINISTRADOR', 'GESTOR', 'SUPER_ADMIN')");
+                            t.HasCheckConstraint("ck_usuario_perfil", "perfil IN ('Administrador', 'Gestor')");
                         });
                 });
 
@@ -1161,6 +1221,18 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasConstraintName("fk_loja_grupo_lojas_grupo_id");
 
                     b.Navigation("Grupo");
+                });
+
+            modelBuilder.Entity("RSIV.Domain.Comum.RefreshToken", b =>
+                {
+                    b.HasOne("RSIV.Domain.Comum.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_refresh_token_usuario_usuario_id");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("RSIV.Domain.Comum.Usuario", b =>

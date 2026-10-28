@@ -2,14 +2,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Campanhas.DTOs;
+using RSIV.Domain.Enums;
 using RSIV.Domain.Exceptions;
 
 namespace RSIV.Api.Controllers;
 
 [ApiController]
-[Route("campanhas")]
-[Authorize]
-public class CampanhasController(ICampanhaService campanhaService) : ControllerBase
+[Route("api/v1/campanhas")]
+[Authorize(Roles = "Gestor,Administrador")]
+public class CampanhasController(ICampanhaService campanhaService, ICampanhaPublicacaoValidator publicacaoValidator) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarCampanhaRequest request)
@@ -19,13 +20,23 @@ public class CampanhasController(ICampanhaService campanhaService) : ControllerB
     }
 
     [HttpGet]
+    [Authorize(Roles = nameof(PerfilUsuario.Administrador))]
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
-        [FromQuery] string? status = null)
+        [FromQuery] string? status = null,
+        [FromQuery] string? situacao = null)
     {
-        var result = await campanhaService.ListarAsync(page, pageSize, status);
+        var result = await campanhaService.ListarAsync(page, pageSize, status, situacao);
         return Ok(result);
+    }
+
+    [HttpGet("{id:guid}/pendencias")]
+    [Authorize(Roles = "Gestor,Administrador")]
+    public async Task<IActionResult> Pendencias(Guid id)
+    {
+        var pendencias = await publicacaoValidator.ValidarAsync(id);
+        return Ok(pendencias);
     }
 
     [HttpGet("{id:guid}")]
@@ -39,14 +50,6 @@ public class CampanhasController(ICampanhaService campanhaService) : ControllerB
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarCampanhaRequest request)
     {
         var campanha = await campanhaService.AtualizarAsync(id, request) ?? throw CampanhaNaoEncontrada();
-        return Ok(campanha);
-    }
-
-    [HttpPatch("{id:guid}/status")]
-    [Authorize(Roles = "Gestor,Administrador")]
-    public async Task<IActionResult> AlterarStatus(Guid id, [FromBody] AlterarStatusRequest request)
-    {
-        var campanha = await campanhaService.AlterarStatusAsync(id, request) ?? throw CampanhaNaoEncontrada();
         return Ok(campanha);
     }
 
