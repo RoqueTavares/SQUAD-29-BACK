@@ -31,6 +31,8 @@ services:
       Https__Redirecionar: ${HTTPS_REDIRECIONAR:-false}
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
       Seed__AdminSenha: ${SEED_ADMIN_SENHA:-}
+      Seed__ApiKey: ${SEED_API_KEY:-}
+      Seed__ApiKeyNome: ${SEED_API_KEY_NOME:-Sistema de vendas}
     ports:
       - "5000:8080"
     depends_on:

@@ -27,8 +27,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
-builder.Services.AddAutenticacaoJwt(builder.Configuration);
-builder.Services.AddAuthorization();
+builder.Services.AddAutenticacao(builder.Configuration);
+builder.Services.AddAutorizacaoRsiv();
 builder.Services.AddCorsFrontend(builder.Configuration);
 builder.Services.AddLimitacaoDeTentativas(builder.Configuration);
 
@@ -53,10 +53,10 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    await AdministradorInicialSeeder.ExecutarAsync(
-        scope.ServiceProvider.GetRequiredService<AppDbContext>(),
-        app.Configuration,
-        app.Logger);
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    await AdministradorInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
+    await ChaveApiInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
 }
 
 app.UseExceptionHandler();
