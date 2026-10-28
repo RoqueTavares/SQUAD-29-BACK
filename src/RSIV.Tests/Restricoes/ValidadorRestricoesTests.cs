@@ -202,7 +202,7 @@ public class ValidadorRestricoesTests
             Id = Guid.NewGuid(),
             Codigo = Guid.NewGuid().ToString("N"),
             CampanhaId = campanhaId,
-            Status = utilizado ? "Utilizado" : "Disponível",
+            Status = utilizado ? StatusVoucher.Utilizado : StatusVoucher.Disponivel,
             DataGeracao = Inicio,
             DataUtilizacao = utilizado ? Inicio.AddDays(9) : null
         };
