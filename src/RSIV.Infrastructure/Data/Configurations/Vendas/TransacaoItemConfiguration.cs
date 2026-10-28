@@ -14,7 +14,8 @@ public class TransacaoItemConfiguration : IEntityTypeConfiguration<TransacaoItem
 
         builder.Property(x => x.Id).HasColumnName("id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()");
         builder.Property(x => x.TransacaoId).HasColumnName("transacao_id").HasColumnType("uuid");
-        builder.Property(x => x.ProdutoId).HasColumnName("produto_id").HasColumnType("uuid");
+        builder.Property(x => x.ProdutoId).HasColumnName("produto_id").HasColumnType("uuid").IsRequired();
+        builder.Property(x => x.CategoriaId).HasColumnName("categoria_id").HasColumnType("uuid");
         builder.Property(x => x.Descricao).HasColumnName("descricao").HasMaxLength(500);
         builder.Property(x => x.Quantidade).HasColumnName("quantidade").HasColumnType("integer");
         builder.Property(x => x.ValorUnitario).HasColumnName("valor_unitario").HasPrecision(18, 2);

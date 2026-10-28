@@ -13,16 +13,18 @@ public class TransacaoCompraConfiguration : IEntityTypeConfiguration<TransacaoCo
         builder.HasKey(x => x.Id).HasName("pk_transacao_compra");
 
         builder.Property(x => x.Id).HasColumnName("id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()");
+        builder.Property(x => x.VendaId).HasColumnName("venda_id").HasColumnType("uuid").IsRequired();
         builder.Property(x => x.ClienteId).HasColumnName("cliente_id").HasColumnType("uuid");
         builder.Property(x => x.LojaId).HasColumnName("loja_id").HasColumnType("uuid");
         builder.Property(x => x.CanalId).HasColumnName("canal_id").HasColumnType("uuid");
         builder.Property(x => x.VoucherId).HasColumnName("voucher_id").HasColumnType("uuid");
         builder.Property(x => x.ValorTotal).HasColumnName("valor_total").HasPrecision(18, 2);
-        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
+        builder.Property(x => x.ResultadoVoucher).HasColumnName("resultado_voucher").HasMaxLength(30).IsRequired();
         builder.Property(x => x.DataCompra).HasColumnName("data_compra").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");
 
+        builder.HasIndex(x => x.VendaId).IsUnique().HasDatabaseName("ux_transacao_compra_venda_id");
         builder.HasIndex(x => x.ClienteId).HasDatabaseName("ix_transacao_compra_cliente_id");
         builder.HasIndex(x => x.LojaId).HasDatabaseName("ix_transacao_compra_loja_id");
         builder.HasIndex(x => x.CanalId).HasDatabaseName("ix_transacao_compra_canal_id");
