@@ -7,5 +7,6 @@ public record AtualizarCampanhaRequest(
     Guid? GrupoLojasId,
     Guid? TipoBeneficioId,
     List<Guid>? LojaIds,
-    List<Guid>? CanalIds
+    List<Guid>? CanalIds,
+    decimal? ValorBeneficio = null
 );

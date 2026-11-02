@@ -21,6 +21,8 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
 
     public async Task<CampanhaResponse> CriarAsync(CriarCampanhaRequest request)
     {
+        ValidarValorBeneficio(request.ValorBeneficio);
+
         var campanha = new Campanha
         {
             Id = Guid.NewGuid(),
@@ -30,6 +32,7 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             Status = StatusCampanha.AguardandoAnalise,
             GrupoId = request.GrupoLojasId,
             TipoBeneficioId = request.TipoBeneficioId,
+            ValorBeneficio = request.ValorBeneficio,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -98,6 +101,11 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         if (request.DataFim is not null) campanha.DataFim = request.DataFim.Value;
         if (request.GrupoLojasId is not null) campanha.GrupoId = request.GrupoLojasId.Value;
         if (request.TipoBeneficioId is not null) campanha.TipoBeneficioId = request.TipoBeneficioId.Value;
+        if (request.ValorBeneficio is not null)
+        {
+            ValidarValorBeneficio(request.ValorBeneficio);
+            campanha.ValorBeneficio = request.ValorBeneficio;
+        }
         campanha.UpdatedAt = DateTime.UtcNow;
 
         if (request.LojaIds is not null)
@@ -160,17 +168,20 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             campanha.DataPublicacao,
             CalcularSituacao(campanha, DateTime.UtcNow.Date),
             campanha.CreatedAt,
-            campanha.UpdatedAt ?? campanha.CreatedAt
+            campanha.UpdatedAt ?? campanha.CreatedAt,
+            campanha.ValorBeneficio
         );
     }
 
-    private static SituacaoCampanha CalcularSituacao(Campanha campanha, DateTime hoje)
+    private static void ValidarValorBeneficio(decimal? valor)
     {
-        if (campanha.DataPublicacao is null) return SituacaoCampanha.Inativa;
-        if (hoje < campanha.DataInicio.Date) return SituacaoCampanha.Agendada;
-        if (hoje > campanha.DataFim.Date) return SituacaoCampanha.Encerrada;
-        return SituacaoCampanha.Ativa;
+        if (valor is < 0)
+            throw new ValidacaoException("VALOR_BENEFICIO_INVALIDO",
+                "O valor do benefício não pode ser negativo.", "valorBeneficio");
     }
+
+    private static SituacaoCampanha CalcularSituacao(Campanha campanha, DateTime hoje) =>
+        SituacaoCampanhaRegras.Calcular(campanha, hoje);
 
     // Mesma regra de CalcularSituacao, traduzida para SQL pelo EF.
     private static Expression<Func<Campanha, bool>> PredicadoSituacao(SituacaoCampanha situacao, DateTime hoje) =>
@@ -178,7 +189,7 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         {
             SituacaoCampanha.Inativa => c => c.DataPublicacao == null,
             SituacaoCampanha.Agendada => c => c.DataPublicacao != null && hoje < c.DataInicio.Date,
-            SituacaoCampanha.Ativa => c => c.DataPublicacao != null && c.DataInicio.Date <= hoje && hoje <= c.DataFim.Date,
+            SituacaoCampanha.Ativa => SituacaoCampanhaRegras.PredicadoAtiva(hoje),
             _ => c => c.DataPublicacao != null && hoje > c.DataFim.Date
         };
 }

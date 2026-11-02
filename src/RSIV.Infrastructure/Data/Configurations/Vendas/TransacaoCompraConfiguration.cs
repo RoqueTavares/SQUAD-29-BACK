@@ -18,6 +18,9 @@ public class TransacaoCompraConfiguration : IEntityTypeConfiguration<TransacaoCo
         builder.Property(x => x.CanalId).HasColumnName("canal_id").HasColumnType("uuid");
         builder.Property(x => x.VoucherId).HasColumnName("voucher_id").HasColumnType("uuid");
         builder.Property(x => x.ValorTotal).HasColumnName("valor_total").HasPrecision(18, 2);
+        builder.Property(x => x.ValorDesconto).HasColumnName("valor_desconto").HasPrecision(18, 2).HasDefaultValue(0m);
+        builder.Property(x => x.CodigoVoucherInformado).HasColumnName("codigo_voucher_informado").HasMaxLength(50);
+        builder.Property(x => x.MotivoRejeicaoVoucher).HasColumnName("motivo_rejeicao_voucher").HasMaxLength(500);
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
         builder.Property(x => x.DataCompra).HasColumnName("data_compra").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
