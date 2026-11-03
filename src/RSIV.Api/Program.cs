@@ -2,12 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using RSIV.Api.Errors;
 using RSIV.Api.Seguranca;
+using RSIV.Api.Workers;
 using RSIV.Application.Auth;
 using RSIV.Application.CamposParametro;
 using RSIV.Application.Clientes;
 using RSIV.Application.Campanhas;
 using RSIV.Application.GruposLojas;
 using RSIV.Application.Solicitacoes;
+using RSIV.Application.Vendas;
+using RSIV.Application.Vouchers;
 using RSIV.Application.TiposBeneficio;
 using RSIV.Application.TiposRegra;
 using RSIV.Application.Usuarios;
@@ -51,10 +54,30 @@ builder.Services.AddScoped<ICampoParametroService, CampoParametroService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IGrupoLojasService, GrupoLojasService>();
 
+// Vendas e vouchers (B26-B31)
+builder.Services.AddScoped<ValidadorRestricoes>();
+builder.Services.AddScoped<IVoucherValidador, VoucherValidador>();
+builder.Services.AddScoped<IVoucherResgateService, VoucherResgateService>();
+builder.Services.AddScoped<ITransacaoService, TransacaoService>();
+builder.Services.AddScoped<IGeradorVouchers, GeradorVouchers>();
+builder.Services.AddScoped<IVoucherConsultaService, VoucherConsultaService>();
+builder.Services.AddSingleton<FilaGeracaoVoucher>();
+builder.Services.AddSingleton<IFilaGeracaoVoucher>(sp => sp.GetRequiredService<FilaGeracaoVoucher>());
+builder.Services.AddHostedService<GeracaoVoucherWorker>();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
+    await AdministradorInicialSeeder.ExecutarAsync(
+        scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+        app.Configuration,
+        app.Logger);
+
+    await DadosDemonstracaoSeeder.ExecutarAsync(
+        scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+        app.Configuration,
+        app.Logger);
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
     await AdministradorInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);

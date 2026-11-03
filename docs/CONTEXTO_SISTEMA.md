@@ -130,7 +130,27 @@ Se uma tarefa parecer pedir "inteligência" no sistema, trate-a como regra de ne
 configurável, e não como um problema de ML — a menos que o time explicitamente decida
 mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
 
-## 6. O que ainda está em aberto
+## 6. Vendas e vouchers (B26–B32)
+
+- **Status do voucher** (`Voucher.status`): `Disponível`, `Utilizado`, `Expirado`, `Cancelado`
+  (`StatusVoucher`). `Expirado` é **derivado na consulta**: voucher `Disponível` com `data_validade`
+  vencida é exibido como `Expirado`, sem job que atualize a linha.
+- **Resgate (B28)**: `UPDATE ... WHERE status = 'Disponível'` + linha em `Voucher_Historico` na mesma
+  transação. Só uma de duas requisições simultâneas vence; a outra recebe 409 (`VOUCHER_JA_UTILIZADO`).
+- **Compra com voucher (B29)**: `POST /api/v1/transacoes` valida o voucher (restrições + `MotorDeRegras`),
+  resgata e calcula o desconto conforme `Tipo_Beneficio.unidade_valor` (`PERCENTUAL` ou `MONETARIO`) e
+  `Campanha.valor_beneficio`. Voucher rejeitado não bloqueia a compra: grava-se o motivo em
+  `Transacao_Compra.motivo_rejeicao_voucher`. O desconto nunca passa do total.
+- **Geração automática (B30)**: depois da compra, um `BackgroundService` cria um voucher `Disponível`
+  por campanha ativa (situação derivada) e elegível da loja e do canal. `Voucher.transacao_origem_id` +
+  `campanha_id` é único, o que torna o reprocessamento idempotente. `data_validade` = fim da validade das
+  restrições, ou fim da campanha.
+- **Campos novos**: `Campanha.valor_beneficio`, `Voucher.transacao_origem_id`,
+  `Transacao_Compra.valor_desconto` / `codigo_voucher_informado` / `motivo_rejeicao_voucher`,
+  `Transacao_Item.categoria_id` (a geração precisa da categoria para avaliar regras `CATEGORIA`).
+- **Dados de exemplo (B32)**: ver [DEMONSTRACAO.md](DEMONSTRACAO.md).
+
+## 7. O que ainda está em aberto
 
 - Valores possíveis de `status` (campanha e solicitação) — em definição.
 - Valores possíveis de tipo de regra — em definição.

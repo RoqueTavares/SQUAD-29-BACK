@@ -88,6 +88,11 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<decimal?>("ValorBeneficio")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("valor_beneficio");
+
                     b.HasKey("Id")
                         .HasName("pk_campanha");
 
@@ -515,6 +520,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status");
 
+                    b.Property<Guid?>("TransacaoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transacao_origem_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -532,10 +541,11 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_voucher_codigo");
 
-                    b.ToTable("Voucher", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_voucher_status", "status IN ('Disponivel', 'Utilizado', 'Expirado', 'Cancelado')");
-                        });
+                    b.HasIndex("TransacaoOrigemId", "CampanhaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_voucher_transacao_origem_id_campanha_id");
+
+                    b.ToTable("Voucher", (string)null);
                 });
 
             modelBuilder.Entity("RSIV.Domain.Campanhas.VoucherHistorico", b =>
@@ -975,6 +985,11 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("cliente_id");
 
+                    b.Property<string>("CodigoVoucherInformado")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_voucher_informado");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -991,6 +1006,12 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("loja_id");
 
+                    b.Property<string>("MotivoRejeicaoVoucher")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("motivo_rejeicao_voucher");
+
+                    b.Property<string>("Status")
                     b.Property<string>("ResultadoVoucher")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1000,6 +1021,13 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<decimal>("ValorDesconto")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("valor_desconto");
 
                     b.Property<decimal>("ValorTotal")
                         .HasPrecision(18, 2)
@@ -1244,6 +1272,12 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_voucher_cliente_cliente_id");
+
+                    b.HasOne("RSIV.Domain.Vendas.TransacaoCompra", null)
+                        .WithMany()
+                        .HasForeignKey("TransacaoOrigemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_voucher_transacao_compra_transacao_origem_id");
 
                     b.Navigation("Campanha");
 

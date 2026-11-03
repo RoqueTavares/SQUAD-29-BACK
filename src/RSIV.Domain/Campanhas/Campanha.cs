@@ -11,6 +11,8 @@ public class Campanha
     public DateTime DataInicio { get; set; }
     public DateTime DataFim { get; set; }
     public Guid TipoBeneficioId { get; set; }
+    // Quanto a campanha concede: porcentagem (PERCENTUAL) ou valor em moeda (MONETARIO), conforme Tipo_Beneficio.unidade_valor.
+    public decimal? ValorBeneficio { get; set; }
     public string Status { get; set; } = null!;
     public Guid? GestorId { get; set; }
     public DateTime? DataDecisao { get; set; }

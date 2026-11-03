@@ -12,6 +12,11 @@ public class TransacaoCompra
     public Guid CanalId { get; set; }
     public Guid? VoucherId { get; set; }
     public decimal ValorTotal { get; set; }
+    public decimal ValorDesconto { get; set; }
+    // Código digitado no checkout, mesmo quando rejeitado, e o motivo da rejeição.
+    public string? CodigoVoucherInformado { get; set; }
+    public string? MotivoRejeicaoVoucher { get; set; }
+    public string Status { get; set; } = null!;
     public string ResultadoVoucher { get; set; } = null!;
     public DateTime DataCompra { get; set; }
     public DateTime CreatedAt { get; set; }

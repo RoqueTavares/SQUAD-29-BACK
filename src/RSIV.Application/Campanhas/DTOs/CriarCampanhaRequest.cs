@@ -7,5 +7,7 @@ public record CriarCampanhaRequest(
     Guid GrupoLojasId,
     Guid TipoBeneficioId,
     List<Guid> LojaIds,
-    List<Guid> CanalIds
+    List<Guid> CanalIds,
+    // Quanto a campanha concede: porcentagem (tipo PERCENTUAL) ou valor em moeda (tipo MONETARIO).
+    decimal? ValorBeneficio = null
 );
