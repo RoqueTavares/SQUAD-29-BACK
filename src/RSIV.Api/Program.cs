@@ -61,8 +61,8 @@ builder.Services.AddScoped<IVoucherResgateService, VoucherResgateService>();
 builder.Services.AddScoped<ITransacaoService, TransacaoService>();
 builder.Services.AddScoped<IGeradorVouchers, GeradorVouchers>();
 builder.Services.AddScoped<IVoucherConsultaService, VoucherConsultaService>();
-builder.Services.AddSingleton<FilaGeracaoVoucher>();
-builder.Services.AddSingleton<IFilaGeracaoVoucher>(sp => sp.GetRequiredService<FilaGeracaoVoucher>());
+builder.Services.AddSingleton(builder.Configuration.GetSection(FilaVouchersOptions.Secao).Get<FilaVouchersOptions>() ?? new FilaVouchersOptions());
+builder.Services.AddSingleton<IProcessadorJobsVoucher, ProcessadorJobsVoucher>();
 builder.Services.AddHostedService<GeracaoVoucherWorker>();
 
 var app = builder.Build();

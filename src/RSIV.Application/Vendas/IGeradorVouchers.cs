@@ -8,8 +8,9 @@ public interface IGeradorVouchers
     Task<int> GerarAsync(Guid transacaoId, CancellationToken ct = default);
 }
 
-// Fila em memória que desacopla a resposta da compra da geração dos vouchers.
-public interface IFilaGeracaoVoucher
+// Processa os jobs de geração de vouchers pendentes (com nova tentativa e registro de falha).
+public interface IProcessadorJobsVoucher
 {
-    ValueTask EnfileirarAsync(Guid transacaoId, CancellationToken ct = default);
+    // Devolve quantos jobs foram concluídos nesta rodada.
+    Task<int> ProcessarPendentesAsync(CancellationToken ct = default);
 }
