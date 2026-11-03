@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Loja> Lojas => Set<Loja>();
     public DbSet<GrupoLojas> GruposLojas => Set<GrupoLojas>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<ChaveApi> ChavesApi => Set<ChaveApi>();
     public DbSet<CampoParametro> CamposParametro => Set<CampoParametro>();
     public DbSet<Campanha> Campanhas => Set<Campanha>();
     public DbSet<CampanhaLoja> CampanhasLojas => Set<CampanhaLoja>();

@@ -7,6 +7,7 @@ using RSIV.Application.Auth;
 using RSIV.Application.CamposParametro;
 using RSIV.Application.Clientes;
 using RSIV.Application.Campanhas;
+using RSIV.Application.GruposLojas;
 using RSIV.Application.Solicitacoes;
 using RSIV.Application.Vendas;
 using RSIV.Application.Vouchers;
@@ -30,8 +31,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
-builder.Services.AddAutenticacaoJwt(builder.Configuration);
-builder.Services.AddAuthorization();
+builder.Services.AddAutenticacao(builder.Configuration);
+builder.Services.AddAutorizacaoRsiv();
 builder.Services.AddCorsFrontend(builder.Configuration);
 builder.Services.AddLimitacaoDeTentativas(builder.Configuration);
 
@@ -51,6 +52,7 @@ builder.Services.AddScoped<ITipoBeneficioService, TipoBeneficioService>();
 builder.Services.AddScoped<ITipoRegraService, TipoRegraService>();
 builder.Services.AddScoped<ICampoParametroService, CampoParametroService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
+builder.Services.AddScoped<IGrupoLojasService, GrupoLojasService>();
 
 // Vendas e vouchers (B26-B31)
 builder.Services.AddScoped<ValidadorRestricoes>();
@@ -76,6 +78,10 @@ using (var scope = app.Services.CreateScope())
         scope.ServiceProvider.GetRequiredService<AppDbContext>(),
         app.Configuration,
         app.Logger);
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    await AdministradorInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
+    await ChaveApiInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
 }
 
 app.UseExceptionHandler();

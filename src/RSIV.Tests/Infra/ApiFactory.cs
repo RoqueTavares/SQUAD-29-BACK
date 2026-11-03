@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Headers;
 using System.Security.Claims;
@@ -9,6 +10,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using RSIV.Infrastructure.Data;
 
@@ -18,15 +20,19 @@ public class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _nomeBanco = $"rsiv-testes-{Guid.NewGuid()}";
 
+    public ConcurrentQueue<string> Logs { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("RateLimit:TentativasPorMinuto", "1000");
         builder.UseSetting("Jwt:Key", "chave-de-teste-apenas-para-testes-automatizados");
+        builder.ConfigureLogging(logging => logging.AddProvider(new CapturingLoggerProvider(Logs)));
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase(_nomeBanco));
+            services.AddControllers().AddApplicationPart(typeof(EndpointDeTesteController).Assembly);
         });
     }
 

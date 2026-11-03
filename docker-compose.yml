@@ -32,6 +32,8 @@ services:
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
       Seed__AdminSenha: ${SEED_ADMIN_SENHA:-}
       Seed__DadosDemonstracao: ${SEED_DADOS_DEMONSTRACAO:-false}
+      Seed__ApiKey: ${SEED_API_KEY:-}
+      Seed__ApiKeyNome: ${SEED_API_KEY_NOME:-Sistema de vendas}
     ports:
       - "5000:8080"
     depends_on:

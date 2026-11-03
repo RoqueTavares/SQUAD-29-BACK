@@ -19,6 +19,16 @@ diretamente o banco. A API é dividida em dois serviços de negócio:
 Essa divisão é apenas organizacional (nível de código): **os dois serviços acessam o
 mesmo banco de dados**, não há bancos separados nem replicação entre eles.
 
+### Autenticação
+- Usuários administrativos usam JWT, com os papéis `Administrador` e `Gestor`.
+- O sistema de vendas é uma aplicação cliente e usa o header `X-Api-Key`. A chave é
+  armazenada apenas como hash SHA-256 na tabela `Chave_Api` e autentica com o papel
+  `Aplicacao`.
+- As rotas de compra e de validação de voucher devem exigir a política
+  `aplicacao-vendas`.
+- A chave em texto puro nunca deve ser registrada em log; os logs identificam a chave
+  apenas pelo nome.
+
 ## 2. Convenções do modelo de dados
 
 - **Tabelas**: nomes em PascalCase/Título, alinhados às histórias de usuário
@@ -64,14 +74,22 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
 
 ### Consumo (lado do cliente)
 - **`Voucher`**: referencia a `Campanha` que o originou e o `Cliente` a quem pertence.
+  O ciclo de vida usa o enum `StatusVoucher`: `Disponivel`, `Utilizado`, `Expirado` e
+  `Cancelado`.
 - **`Cliente`**: cliente final que recebe/usa vouchers.
 - **`Transacao_Compra`**: compra registrada, vinculada a `Cliente`, `Loja`, `Canal` e,
-  quando aplicável, a um `Voucher` utilizado.
-- **`Transacao_Item`**: itens detalhados de cada `Transacao_Compra`.
+  quando aplicável, a um `Voucher` utilizado. `venda_id` é o identificador externo único
+  da venda e `resultado_voucher` registra o resultado da validação do voucher.
+- **`Transacao_Item`**: itens detalhados de cada `Transacao_Compra`, com produto,
+  categoria, quantidade e valor unitário.
+
+### Segurança
+- **`Chave_Api`**: credencial do sistema de vendas. Guarda apenas o hash SHA-256 da
+  chave, o nome de identificação e a flag `ativo`.
 
 ### Rastreabilidade
 - **`Voucher_Historico`**: registra cada troca de status do voucher
-  (`status_anterior`, `status_novo`, `data_alteracao`) junto ao usuário responsável.
+  (`status_anterior`, `status_novo`, `data_evento`, `origem`) junto ao usuário responsável.
   Cobre o ciclo **geração → uso → expiração → cancelamento**.
 - **`Log_Operacao`**: registra operações sobre campanhas e vouchers de forma genérica,
   via os campos `entidade` e `entidade_id` (log polimórfico).
@@ -134,7 +152,7 @@ mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
 
 ## 7. O que ainda está em aberto
 
-- Valores possíveis de `status` (campanha, voucher, solicitação) — em definição.
+- Valores possíveis de `status` (campanha e solicitação) — em definição.
 - Valores possíveis de tipo de regra — em definição.
 - Este documento reflete o estado da modelagem na seção 3.1 das anotações do grupo;
   confira se há versões mais novas do diagrama/ERD antes de assumir que algo mudou.

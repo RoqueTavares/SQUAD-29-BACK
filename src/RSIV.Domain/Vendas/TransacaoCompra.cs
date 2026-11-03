@@ -6,6 +6,7 @@ namespace RSIV.Domain.Vendas;
 public class TransacaoCompra
 {
     public Guid Id { get; set; }
+    public Guid VendaId { get; set; }
     public Guid ClienteId { get; set; }
     public Guid LojaId { get; set; }
     public Guid CanalId { get; set; }
@@ -16,6 +17,7 @@ public class TransacaoCompra
     public string? CodigoVoucherInformado { get; set; }
     public string? MotivoRejeicaoVoucher { get; set; }
     public string Status { get; set; } = null!;
+    public string ResultadoVoucher { get; set; } = null!;
     public DateTime DataCompra { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }

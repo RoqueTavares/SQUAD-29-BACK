@@ -2,13 +2,16 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using RSIV.Api.Errors;
+using RSIV.Domain.Enums;
 using RSIV.Infrastructure.Data;
 
 namespace RSIV.Api.Seguranca;
@@ -17,17 +20,25 @@ public static class SegurancaExtensions
 {
     public const string PoliticaFrontend = "frontend";
     public const string PoliticaAutenticacao = "autenticacao";
+    public const string PoliticaAplicacaoVendas = "aplicacao-vendas";
 
     private const int TamanhoMinimoChaveJwt = 32;
+    private const string EsquemaAutenticacaoPadrao = "Rsiv";
 
-    public static IServiceCollection AddAutenticacaoJwt(this IServiceCollection services, IConfiguration config)
+    public static IServiceCollection AddAutenticacao(this IServiceCollection services, IConfiguration config)
     {
         var chave = config["Jwt:Key"];
         if (string.IsNullOrWhiteSpace(chave) || chave.Length < TamanhoMinimoChaveJwt || chave.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(
                 $"Jwt:Key ausente, com menos de {TamanhoMinimoChaveJwt} caracteres ou com valor padrão. Defina a variável Jwt__Key.");
 
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        services.AddAuthentication(options =>
+            {
+                options.DefaultScheme = EsquemaAutenticacaoPadrao;
+                options.DefaultAuthenticateScheme = EsquemaAutenticacaoPadrao;
+                options.DefaultChallengeScheme = EsquemaAutenticacaoPadrao;
+                options.DefaultForbidScheme = EsquemaAutenticacaoPadrao;
+            })
             .AddJwtBearer(options =>
             {
                 options.TokenValidationParameters = new TokenValidationParameters
@@ -75,7 +86,26 @@ public static class SegurancaExtensions
                     if (ativo is false)
                         context.Fail("Usuário desativado.");
                 };
+            })
+            .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
+                ApiKeyAuthenticationHandler.Esquema, null)
+            .AddPolicyScheme(EsquemaAutenticacaoPadrao, null, options =>
+            {
+                options.ForwardDefaultSelector = context =>
+                    context.Request.Headers.ContainsKey(ApiKeyAuthenticationHandler.Cabecalho)
+                        ? ApiKeyAuthenticationHandler.Esquema
+                        : JwtBearerDefaults.AuthenticationScheme;
             });
+
+        return services;
+    }
+
+    public static IServiceCollection AddAutorizacaoRsiv(this IServiceCollection services)
+    {
+        services.AddAuthorization(options =>
+            options.AddPolicy(PoliticaAplicacaoVendas, policy =>
+                policy.RequireAuthenticatedUser()
+                    .RequireRole(Perfis.Aplicacao)));
 
         return services;
     }
