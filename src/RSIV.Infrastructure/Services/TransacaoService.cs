@@ -54,6 +54,8 @@ public class TransacaoService(
             CanalId = request.CanalId,
             ValorTotal = valorTotal,
             Status = StatusTransacao.Concluida,
+            VendaId = transacaoId,
+            ResultadoVoucher = ResultadosVoucher.SemVoucher,
             DataCompra = agora,
             CreatedAt = agora,
             UpdatedAt = agora,
@@ -76,7 +78,7 @@ public class TransacaoService(
                 request.ClienteId,
                 transacaoId,
                 valorTotal,
-                itens.Select(i => new ItemTransacao(i.ProdutoId!.Value, i.CategoriaId, i.Quantidade, i.ValorUnitario)).ToList());
+                itens.Select(i => new ItemTransacao(i.ProdutoId, i.CategoriaId, i.Quantidade, i.ValorUnitario)).ToList());
 
             var validacao = await validador.ValidarAsync(codigo, request.ClienteId, request.LojaId, canal, contexto, agora, ct);
             transacao.CodigoVoucherInformado = codigo;
@@ -93,12 +95,14 @@ public class TransacaoService(
                     voucher.Campanha.ValorBeneficio,
                     valorTotal);
                 transacao.VoucherId = voucher.Id;
+                transacao.ResultadoVoucher = ResultadosVoucher.Aprovado;
                 transacao.ValorDesconto = desconto;
                 voucherResposta = new VoucherAplicadoResponse(codigo, true, []);
             }
             else
             {
                 var motivos = validacao.Motivos.Select(m => new MotivoVoucherResponse(m.Codigo, m.Mensagem)).ToList();
+                transacao.ResultadoVoucher = ResultadosVoucher.Rejeitado;
                 transacao.MotivoRejeicaoVoucher = Truncar(string.Join(" ", validacao.Motivos.Select(m => $"[{m.Codigo}] {m.Mensagem}")));
                 voucherResposta = new VoucherAplicadoResponse(codigo, false, motivos);
             }
@@ -124,7 +128,7 @@ public class TransacaoService(
             valorTotal - desconto,
             voucherResposta,
             itens.Select(i => new ItemTransacaoResponse(
-                i.ProdutoId!.Value, i.CategoriaId, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorTotal)).ToList());
+                i.ProdutoId, i.CategoriaId, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorTotal)).ToList());
     }
 
     private static void ValidarRequisicao(RegistrarTransacaoRequest request)

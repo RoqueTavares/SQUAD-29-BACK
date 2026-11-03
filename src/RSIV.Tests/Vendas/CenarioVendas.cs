@@ -120,6 +120,8 @@ public static class CenarioVendas
             CanalId = cenario.CanalId,
             ValorTotal = valorTotal,
             Status = StatusTransacao.Concluida,
+            VendaId = Guid.NewGuid(),
+            ResultadoVoucher = ResultadosVoucher.SemVoucher,
             DataCompra = agora,
             CreatedAt = agora
         };

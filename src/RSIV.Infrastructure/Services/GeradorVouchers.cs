@@ -51,8 +51,7 @@ public class GeradorVouchers(
             transacao.Id,
             transacao.ValorTotal,
             transacao.Itens
-                .Where(i => i.ProdutoId is not null)
-                .Select(i => new ItemTransacao(i.ProdutoId!.Value, i.CategoriaId, i.Quantidade, i.ValorUnitario))
+                .Select(i => new ItemTransacao(i.ProdutoId, i.CategoriaId, i.Quantidade, i.ValorUnitario))
                 .ToList());
 
         var jaGeradas = (await db.Vouchers

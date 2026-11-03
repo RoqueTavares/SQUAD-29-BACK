@@ -22,6 +22,7 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
     public async Task<CampanhaResponse> CriarAsync(CriarCampanhaRequest request)
     {
         ValidarValorBeneficio(request.ValorBeneficio);
+        await ValidarLojasDoGrupoAsync(request.GrupoLojasId, request.LojaIds);
 
         var campanha = new Campanha
         {
