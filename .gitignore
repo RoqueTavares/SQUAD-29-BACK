@@ -9,3 +9,6 @@ obj/
 *.user
 *.suo
 .vs/
+
+# Authentication cookies
+cookies.txt

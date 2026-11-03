@@ -21,6 +21,8 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
 
     public async Task<CampanhaResponse> CriarAsync(CriarCampanhaRequest request)
     {
+        await ValidarLojasDoGrupoAsync(request.GrupoLojasId, request.LojaIds);
+
         var campanha = new Campanha
         {
             Id = Guid.NewGuid(),
@@ -91,29 +93,53 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
 
         if (!StatusEditaveis.Contains(campanha.Status))
             throw new ConflitoException("CAMPANHA_NAO_EDITAVEL",
-                $"Campanha com status '{campanha.Status}' não pode ser editada.");
+                 $"Campanha com status '{campanha.Status}' não pode ser editada.");
+
+        var grupoIdFinal = request.GrupoLojasId ?? campanha.GrupoId;
+
+        var lojasAtuais = await db.CampanhasLojas
+            .Where(cl => cl.CampanhaId == id)
+            .Select(cl => cl.LojaId)
+            .ToListAsync();
+
+        var lojaIdsFinais = request.LojaIds ?? lojasAtuais;
+
+        await ValidarLojasDoGrupoAsync(grupoIdFinal, lojaIdsFinais);
 
         if (request.Nome is not null) campanha.Nome = request.Nome;
         if (request.DataInicio is not null) campanha.DataInicio = request.DataInicio.Value;
         if (request.DataFim is not null) campanha.DataFim = request.DataFim.Value;
-        if (request.GrupoLojasId is not null) campanha.GrupoId = request.GrupoLojasId.Value;
-        if (request.TipoBeneficioId is not null) campanha.TipoBeneficioId = request.TipoBeneficioId.Value;
+        campanha.GrupoId = grupoIdFinal;
+
+        if (request.TipoBeneficioId is not null)
+            campanha.TipoBeneficioId = request.TipoBeneficioId.Value;
+
         campanha.UpdatedAt = DateTime.UtcNow;
 
-        if (request.LojaIds is not null)
+        if (request.LojaIds is not null || request.GrupoLojasId is not null)
         {
             var antigas = db.CampanhasLojas.Where(cl => cl.CampanhaId == id);
             db.CampanhasLojas.RemoveRange(antigas);
-            foreach (var lojaId in request.LojaIds)
-                db.CampanhasLojas.Add(new CampanhaLoja { CampanhaId = id, LojaId = lojaId });
+
+            foreach (var lojaId in lojaIdsFinais)
+            db.CampanhasLojas.Add(new CampanhaLoja
+            {
+                CampanhaId = id,
+                LojaId = lojaId
+            });
         }
 
         if (request.CanalIds is not null)
         {
             var antigas = db.CampanhasCanais.Where(cc => cc.CampanhaId == id);
             db.CampanhasCanais.RemoveRange(antigas);
+
             foreach (var canalId in request.CanalIds)
-                db.CampanhasCanais.Add(new CampanhaCanal { CampanhaId = id, CanalId = canalId });
+                db.CampanhasCanais.Add(new CampanhaCanal
+                {
+                    CampanhaId = id,
+                    CanalId = canalId
+                });
         }
 
         await db.SaveChangesAsync();
@@ -181,4 +207,28 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             SituacaoCampanha.Ativa => c => c.DataPublicacao != null && c.DataInicio.Date <= hoje && hoje <= c.DataFim.Date,
             _ => c => c.DataPublicacao != null && hoje > c.DataFim.Date
         };
+
+    private async Task ValidarLojasDoGrupoAsync(
+    Guid grupoId,
+    IEnumerable<Guid> lojaIds)
+    {
+        var grupoExiste = await db.GruposLojas
+        .AnyAsync(g => g.Id == grupoId);
+
+    if (!grupoExiste)
+        throw new NaoEncontradoException(
+            "GRUPO_NAO_ENCONTRADO",
+            "Grupo de lojas não encontrado.");
+
+    var ids = lojaIds.Distinct().ToList();
+
+    var quantidadeValida = await db.Lojas
+        .CountAsync(l => ids.Contains(l.Id) && l.GrupoId == grupoId);
+
+    if (quantidadeValida != ids.Count)
+        throw new ValidacaoException(
+            "LOJAS_FORA_DO_GRUPO",
+            "Uma ou mais lojas não pertencem ao grupo informado.",
+            "lojaIds");
+    }
 }
