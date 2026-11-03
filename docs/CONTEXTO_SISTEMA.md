@@ -64,6 +64,8 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
 
 ### Consumo (lado do cliente)
 - **`Voucher`**: referencia a `Campanha` que o originou e o `Cliente` a quem pertence.
+  O ciclo de vida usa o enum `StatusVoucher`: `Disponivel`, `Utilizado`, `Expirado` e
+  `Cancelado`.
 - **`Cliente`**: cliente final que recebe/usa vouchers.
 - **`Transacao_Compra`**: compra registrada, vinculada a `Cliente`, `Loja`, `Canal` e,
   quando aplicável, a um `Voucher` utilizado.
@@ -71,7 +73,7 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
 
 ### Rastreabilidade
 - **`Voucher_Historico`**: registra cada troca de status do voucher
-  (`status_anterior`, `status_novo`, `data_alteracao`) junto ao usuário responsável.
+  (`status_anterior`, `status_novo`, `data_evento`, `origem`) junto ao usuário responsável.
   Cobre o ciclo **geração → uso → expiração → cancelamento**.
 - **`Log_Operacao`**: registra operações sobre campanhas e vouchers de forma genérica,
   via os campos `entidade` e `entidade_id` (log polimórfico).
@@ -114,7 +116,7 @@ mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
 
 ## 6. O que ainda está em aberto
 
-- Valores possíveis de `status` (campanha, voucher, solicitação) — em definição.
+- Valores possíveis de `status` (campanha e solicitação) — em definição.
 - Valores possíveis de tipo de regra — em definição.
 - Este documento reflete o estado da modelagem na seção 3.1 das anotações do grupo;
   confira se há versões mais novas do diagrama/ERD antes de assumir que algo mudou.

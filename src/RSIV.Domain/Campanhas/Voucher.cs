@@ -1,4 +1,5 @@
 using RSIV.Domain.Comum;
+using RSIV.Domain.Enums;
 using RSIV.Domain.Vendas;
 
 namespace RSIV.Domain.Campanhas;
@@ -9,9 +10,9 @@ public class Voucher
     public string Codigo { get; set; } = null!;
     public Guid CampanhaId { get; set; }
     public Guid ClienteId { get; set; }
-    public string Status { get; set; } = null!;
+    public StatusVoucher Status { get; set; } = StatusVoucher.Disponivel;
     public DateTime DataGeracao { get; set; }
-    public DateTime? DataValidade { get; set; }
+    public DateTime? DataFimValidade { get; set; }
     public DateTime? DataUtilizacao { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
