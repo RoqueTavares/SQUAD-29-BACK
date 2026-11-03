@@ -9,7 +9,8 @@ public record ResultadoValidacaoVoucher(
     Voucher? Voucher,
     IReadOnlyList<MotivoRejeicao> Motivos);
 
-// B27: decide se um voucher pode ser usado numa compra. Só lê; quem consome é a B28.
+// B27: decide se um voucher pode ser usado numa compra. Só lê; é usado pela
+// pré-checagem (B27) e pelo registro da compra (B29).
 public interface IVoucherValidador
 {
     Task<ResultadoValidacaoVoucher> ValidarAsync(

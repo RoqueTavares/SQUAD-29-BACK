@@ -24,8 +24,8 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
 - O sistema de vendas é uma aplicação cliente e usa o header `X-Api-Key`. A chave é
   armazenada apenas como hash SHA-256 na tabela `Chave_Api` e autentica com o papel
   `Aplicacao`.
-- As rotas de compra e de validação de voucher devem exigir a política
-  `aplicacao-vendas`.
+- A rota de validação de voucher aceita JWT com os papéis `Administrador`/`Gestor` e a
+  chave de API com o papel `Aplicacao`.
 - A chave em texto puro nunca deve ser registrada em log; os logs identificam a chave
   apenas pelo nome.
 
@@ -135,6 +135,10 @@ mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
 - **Status do voucher** (`Voucher.status`): `Disponível`, `Utilizado`, `Expirado`, `Cancelado`
   (`StatusVoucher`). `Expirado` é **derivado na consulta**: voucher `Disponível` com `data_validade`
   vencida é exibido como `Expirado`, sem job que atualize a linha.
+- **Validação (B27)**: `POST /api/v1/vouchers/validar` faz a pré-checagem sem resgatar nem alterar o
+  voucher. Confere existência, cliente, status, validade, loja, canal, restrições (B16) e regras da
+  campanha; devolve `aprovado`, `motivos`, desconto e valor final. A rota aceita JWT de
+  `Administrador`/`Gestor` e `X-Api-Key` com papel `Aplicacao`.
 - **Resgate (B28)**: `UPDATE ... WHERE status = 'Disponível'` + linha em `Voucher_Historico` na mesma
   transação. Só uma de duas requisições simultâneas vence; a outra recebe 409 (`VOUCHER_JA_UTILIZADO`).
 - **Compra com voucher (B29)**: `POST /api/v1/transacoes` valida o voucher (restrições + `MotorDeRegras`),

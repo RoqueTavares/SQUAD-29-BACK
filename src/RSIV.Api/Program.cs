@@ -61,6 +61,7 @@ builder.Services.AddScoped<IVoucherResgateService, VoucherResgateService>();
 builder.Services.AddScoped<ITransacaoService, TransacaoService>();
 builder.Services.AddScoped<IGeradorVouchers, GeradorVouchers>();
 builder.Services.AddScoped<IVoucherConsultaService, VoucherConsultaService>();
+builder.Services.AddScoped<IVoucherValidacaoService, VoucherValidacaoService>();
 builder.Services.AddSingleton<FilaGeracaoVoucher>();
 builder.Services.AddSingleton<IFilaGeracaoVoucher>(sp => sp.GetRequiredService<FilaGeracaoVoucher>());
 builder.Services.AddHostedService<GeracaoVoucherWorker>();
