@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RSIV.Domain.Campanhas;
-using RSIV.Domain.Enums;
 
 namespace RSIV.Infrastructure.Data.Configurations.Campanhas;
 
@@ -12,7 +11,7 @@ public class VoucherConfiguration : IEntityTypeConfiguration<Voucher>
         builder.ToTable("Voucher", table =>
             table.HasCheckConstraint(
                 "ck_voucher_status",
-                "status IN ('Disponivel', 'Utilizado', 'Expirado', 'Cancelado')"));
+                "status IN ('Disponível', 'Utilizado', 'Expirado', 'Cancelado')"));
 
         builder.HasKey(x => x.Id).HasName("pk_voucher");
 
@@ -23,7 +22,7 @@ public class VoucherConfiguration : IEntityTypeConfiguration<Voucher>
         builder.Property(x => x.TransacaoOrigemId).HasColumnName("transacao_origem_id").HasColumnType("uuid");
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
         builder.Property(x => x.DataGeracao).HasColumnName("data_geracao").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
-        builder.Property(x => x.DataFimValidade).HasColumnName("data_fim_validade").HasColumnType("timestamp with time zone");
+        builder.Property(x => x.DataValidade).HasColumnName("data_validade").HasColumnType("timestamp with time zone");
         builder.Property(x => x.DataUtilizacao).HasColumnName("data_utilizacao").HasColumnType("timestamp with time zone");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");
