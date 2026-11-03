@@ -28,6 +28,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<VoucherHistorico> VouchersHistorico => Set<VoucherHistorico>();
     public DbSet<TransacaoCompra> TransacoesCompra => Set<TransacaoCompra>();
     public DbSet<TransacaoItem> TransacoesItens => Set<TransacaoItem>();
+    public DbSet<JobGeracaoVoucher> JobsGeracaoVoucher => Set<JobGeracaoVoucher>();
     public DbSet<LogOperacao> LogsOperacao => Set<LogOperacao>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -12,8 +12,7 @@ namespace RSIV.Infrastructure.Services;
 public class TransacaoService(
     AppDbContext db,
     IVoucherValidador validador,
-    IVoucherResgateService resgate,
-    IFilaGeracaoVoucher fila) : ITransacaoService
+    IVoucherResgateService resgate) : ITransacaoService
 {
     private const int TamanhoMaximoMotivo = 500;
 
@@ -108,13 +107,21 @@ public class TransacaoService(
             }
         }
 
+        // B30: o job de geração de vouchers é gravado junto com a compra; quem o processa é o
+        // worker, fora do caminho da resposta. Assim a compra não espera o motor de regras.
         db.TransacoesCompra.Add(transacao);
+        db.JobsGeracaoVoucher.Add(new JobGeracaoVoucher
+        {
+            Id = Guid.NewGuid(),
+            TransacaoId = transacaoId,
+            Status = StatusJobGeracao.Pendente,
+            Tentativas = 0,
+            ProximaTentativaEm = agora,
+            CriadoEm = agora
+        });
         await db.SaveChangesAsync(ct);
         if (tx is not null)
             await tx.CommitAsync(ct);
-
-        // B30: a geração de novos vouchers roda em segundo plano, fora do caminho da resposta.
-        await fila.EnfileirarAsync(transacaoId, ct);
 
         return new TransacaoResponse(
             transacao.Id,

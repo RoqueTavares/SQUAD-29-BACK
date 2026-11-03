@@ -3,25 +3,23 @@ using RSIV.Infrastructure.Services;
 
 namespace RSIV.Api.Workers;
 
-// B30 — consome a fila e gera os vouchers fora do caminho da resposta da compra.
+// B30 — consulta a tabela de jobs e gera os vouchers fora do caminho da resposta da compra.
 // Fica na Api (e não na Infrastructure) porque BackgroundService vem do framework ASP.NET Core.
 public class GeracaoVoucherWorker(
-    FilaGeracaoVoucher fila,
-    IServiceScopeFactory scopeFactory,
+    IProcessadorJobsVoucher processador,
+    FilaVouchersOptions opcoes,
     ILogger<GeracaoVoucherWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(opcoes.IntervaloPollingSegundos));
         try
         {
-            await foreach (var transacaoId in fila.Leitor.ReadAllAsync(stoppingToken))
+            do
             {
                 try
                 {
-                    // Cada compra usa o próprio escopo (e o próprio DbContext).
-                    using var scope = scopeFactory.CreateScope();
-                    var gerador = scope.ServiceProvider.GetRequiredService<IGeradorVouchers>();
-                    await gerador.GerarAsync(transacaoId, stoppingToken);
+                    await processador.ProcessarPendentesAsync(stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -29,10 +27,10 @@ public class GeracaoVoucherWorker(
                 }
                 catch (Exception ex)
                 {
-                    // Uma falha não derruba o worker nem as demais compras.
-                    logger.LogError(ex, "Falha ao gerar vouchers da transação {TransacaoId}.", transacaoId);
+                    // Uma rodada com erro não derruba o worker; a próxima tenta de novo.
+                    logger.LogError(ex, "Falha na rodada de geração de vouchers.");
                 }
-            }
+            } while (await timer.WaitForNextTickAsync(stoppingToken));
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
