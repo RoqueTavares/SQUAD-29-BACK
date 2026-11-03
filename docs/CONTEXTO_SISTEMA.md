@@ -68,8 +68,10 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
   `Cancelado`.
 - **`Cliente`**: cliente final que recebe/usa vouchers.
 - **`Transacao_Compra`**: compra registrada, vinculada a `Cliente`, `Loja`, `Canal` e,
-  quando aplicável, a um `Voucher` utilizado.
-- **`Transacao_Item`**: itens detalhados de cada `Transacao_Compra`.
+  quando aplicável, a um `Voucher` utilizado. `venda_id` é o identificador externo único
+  da venda e `resultado_voucher` registra o resultado da validação do voucher.
+- **`Transacao_Item`**: itens detalhados de cada `Transacao_Compra`, com produto,
+  categoria, quantidade e valor unitário.
 
 ### Rastreabilidade
 - **`Voucher_Historico`**: registra cada troca de status do voucher

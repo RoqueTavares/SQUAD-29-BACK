@@ -949,11 +949,11 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("loja_id");
 
-                    b.Property<string>("Status")
+                    b.Property<string>("ResultadoVoucher")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
-                        .HasColumnName("status");
+                        .HasColumnName("resultado_voucher");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -963,6 +963,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("valor_total");
+
+                    b.Property<Guid>("VendaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("venda_id");
 
                     b.Property<Guid?>("VoucherId")
                         .HasColumnType("uuid")
@@ -980,6 +984,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasIndex("LojaId")
                         .HasDatabaseName("ix_transacao_compra_loja_id");
 
+                    b.HasIndex("VendaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_transacao_compra_venda_id");
+
                     b.HasIndex("VoucherId")
                         .HasDatabaseName("ix_transacao_compra_voucher_id");
 
@@ -994,12 +1002,16 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<Guid?>("CategoriaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("categoria_id");
+
                     b.Property<string>("Descricao")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("descricao");
 
-                    b.Property<Guid?>("ProdutoId")
+                    b.Property<Guid>("ProdutoId")
                         .HasColumnType("uuid")
                         .HasColumnName("produto_id");
 
