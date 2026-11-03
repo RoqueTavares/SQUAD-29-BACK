@@ -22,6 +22,7 @@ public class CampanhaConfiguration : IEntityTypeConfiguration<Campanha>
         builder.Property(x => x.DataInicio).HasColumnName("data_inicio").HasColumnType("timestamp with time zone");
         builder.Property(x => x.DataFim).HasColumnName("data_fim").HasColumnType("timestamp with time zone");
         builder.Property(x => x.TipoBeneficioId).HasColumnName("tipo_beneficio_id").HasColumnType("uuid");
+        builder.Property(x => x.ValorBeneficio).HasColumnName("valor_beneficio").HasPrecision(18, 2);
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
         builder.Property(x => x.GestorId).HasColumnName("gestor_id").HasColumnType("uuid");
         builder.Property(x => x.DataDecisao).HasColumnName("data_decisao").HasColumnType("timestamp with time zone");

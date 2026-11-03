@@ -128,6 +128,22 @@ Com Docker e o .NET 10 SDK instalados, rode:
 
 O script sobe o banco, restaura o `dotnet-ef` fixado em `.config/dotnet-tools.json`, compila a solução, confere se o modelo bate com o snapshot (`migrations has-pending-model-changes`) e aplica, reverte e reaplica as migrations.
 
+## Vendas e vouchers
+
+| Endpoint | O que faz |
+|---|---|
+| `POST /api/v1/transacoes` | Registra a compra. Com `codigoVoucher`, valida, resgata e aplica o desconto (percentual ou valor, conforme o tipo de benefício da campanha). Voucher rejeitado não impede a compra: a resposta traz `voucher.aceito = false` e os motivos. A resposta traz `valorTotal`, `desconto` e `valorFinal`. |
+| `GET /api/v1/clientes/{clienteId}/vouchers` | Vouchers do cliente, com `status` (Disponível, Utilizado, Expirado, Cancelado), `page` e `pageSize`. |
+| `GET /api/v1/vouchers/{codigo}` | Voucher com campanha de origem, validade e restrições. |
+
+- O resgate é um `UPDATE` condicional (`WHERE status = 'Disponível'`) na mesma transação do histórico:
+  em requisições simultâneas, só uma passa e a outra recebe `409`.
+- "Expirado" é calculado na consulta: voucher Disponível com validade vencida aparece como Expirado.
+- Depois de gravar a compra, um `BackgroundService` gera um voucher para cada campanha ativa e elegível
+  da loja e do canal (`transacao_origem_id + campanha_id` é único, então reprocessar não duplica).
+  A fila é em memória: o que estiver pendente se perde se a API cair.
+- Dados de exemplo para demonstração: `SEED_DADOS_DEMONSTRACAO=true` (ver [docs/DEMONSTRACAO.md](docs/DEMONSTRACAO.md)).
+
 ## Documentação do sistema
 
 - Modelo de dados e regras de negócio: [docs/CONTEXTO_SISTEMA.md](docs/CONTEXTO_SISTEMA.md)

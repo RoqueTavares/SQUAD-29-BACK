@@ -15,5 +15,6 @@ public record CampanhaResponse(
     DateTime? DataPublicacao,
     SituacaoCampanha Situacao,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    decimal? ValorBeneficio
 );
