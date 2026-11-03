@@ -77,6 +77,19 @@ curl -b cj 'http://localhost:5000/api/v1/clientes/d0000000-0000-0000-0000-000000
 # 3. Detalhe do voucher: campanha de origem, validade e restrições
 curl -b cj http://localhost:5000/api/v1/vouchers/DEMO-CAFE15
 
+# 3b. Pré-checagem do voucher (não consome): 1 Café Premium + 2 Sucos, canal App, Loja Centro
+curl -b cj -H 'Content-Type: application/json' -X POST http://localhost:5000/api/v1/vouchers/validar -d '{
+  "clienteId":"d0000000-0000-0000-0000-000000000031",
+  "lojaId":"d0000000-0000-0000-0000-000000000011",
+  "canalId":"d0000000-0000-0000-0000-000000000022",
+  "codigoVoucher":"DEMO-CAFE15",
+  "valorTotal": 51.90,
+  "itens":[
+    {"produtoId":"a0000000-0000-0000-0000-000000000001","categoriaId":"c0000000-0000-0000-0000-000000000001","quantidade":1,"valorUnitario":32.90},
+    {"produtoId":"a0000000-0000-0000-0000-000000000002","categoriaId":"c0000000-0000-0000-0000-000000000001","quantidade":2,"valorUnitario":9.50}
+  ]}'
+# -> 200, aprovado = true, desconto = 15.00, valorFinal = 36.90; o voucher continua Disponível
+
 # 4. Compra usando o voucher: 1 Café Premium + 2 Sucos, canal App, Loja Centro
 curl -b cj -H 'Content-Type: application/json' -X POST http://localhost:5000/api/v1/transacoes -d '{
   "clienteId":"d0000000-0000-0000-0000-000000000031",
