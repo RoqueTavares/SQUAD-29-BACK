@@ -19,6 +19,16 @@ diretamente o banco. A API é dividida em dois serviços de negócio:
 Essa divisão é apenas organizacional (nível de código): **os dois serviços acessam o
 mesmo banco de dados**, não há bancos separados nem replicação entre eles.
 
+### Autenticação
+- Usuários administrativos usam JWT, com os papéis `Administrador` e `Gestor`.
+- O sistema de vendas é uma aplicação cliente e usa o header `X-Api-Key`. A chave é
+  armazenada apenas como hash SHA-256 na tabela `Chave_Api` e autentica com o papel
+  `Aplicacao`.
+- As rotas de compra e de validação de voucher devem exigir a política
+  `aplicacao-vendas`.
+- A chave em texto puro nunca deve ser registrada em log; os logs identificam a chave
+  apenas pelo nome.
+
 ## 2. Convenções do modelo de dados
 
 - **Tabelas**: nomes em PascalCase/Título, alinhados às histórias de usuário
@@ -72,6 +82,10 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
   da venda e `resultado_voucher` registra o resultado da validação do voucher.
 - **`Transacao_Item`**: itens detalhados de cada `Transacao_Compra`, com produto,
   categoria, quantidade e valor unitário.
+
+### Segurança
+- **`Chave_Api`**: credencial do sistema de vendas. Guarda apenas o hash SHA-256 da
+  chave, o nome de identificação e a flag `ativo`.
 
 ### Rastreabilidade
 - **`Voucher_Historico`**: registra cada troca de status do voucher
