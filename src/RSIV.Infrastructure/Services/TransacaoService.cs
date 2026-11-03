@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 using RSIV.Application.Vendas;
 using RSIV.Application.Vendas.DTOs;
 using RSIV.Domain.Campanhas;
@@ -8,7 +10,7 @@ using RSIV.Infrastructure.Data;
 
 namespace RSIV.Infrastructure.Services;
 
-// B26 + B29 — registro da compra com aplicação opcional de voucher.
+// B26 + B29 — registro idempotente da compra com aplicação opcional de voucher.
 public class TransacaoService(
     AppDbContext db,
     IVoucherValidador validador,
@@ -16,11 +18,16 @@ public class TransacaoService(
     IFilaGeracaoVoucher fila) : ITransacaoService
 {
     private const int TamanhoMaximoMotivo = 500;
+    private const string IndiceVendaUnica = "ux_transacao_compra_venda_id";
 
-    public async Task<TransacaoResponse> RegistrarAsync(
+    public async Task<ResultadoRegistroTransacao> RegistrarAsync(
         RegistrarTransacaoRequest request, Guid? usuarioId, CancellationToken ct = default)
     {
-        ValidarRequisicao(request);
+        var valorTotal = ValidarRequisicao(request);
+
+        var existente = await BuscarPorVendaIdAsync(request.VendaId, ct);
+        if (existente is not null)
+            return new ResultadoRegistroTransacao(existente, false);
 
         if (!await db.Clientes.AnyAsync(c => c.Id == request.ClienteId, ct))
             throw new NaoEncontradoException("CLIENTE_NAO_ENCONTRADO", "Cliente não encontrado.");
@@ -44,17 +51,16 @@ public class TransacaoService(
                 ValorTotal = decimal.Round(i.Quantidade * i.ValorUnitario, 2, MidpointRounding.AwayFromZero)
             })
             .ToList();
-        var valorTotal = itens.Sum(i => i.ValorTotal);
 
         var transacao = new TransacaoCompra
         {
             Id = transacaoId,
+            VendaId = request.VendaId,
             ClienteId = request.ClienteId,
             LojaId = request.LojaId,
             CanalId = request.CanalId,
             ValorTotal = valorTotal,
             Status = StatusTransacao.Concluida,
-            VendaId = transacaoId,
             ResultadoVoucher = ResultadosVoucher.SemVoucher,
             DataCompra = agora,
             CreatedAt = agora,
@@ -69,79 +75,127 @@ public class TransacaoService(
             : null;
 
         VoucherAplicadoResponse? voucherResposta = null;
-        var desconto = 0m;
 
-        if (!string.IsNullOrWhiteSpace(request.CodigoVoucher))
+        try
         {
-            var codigo = request.CodigoVoucher.Trim();
-            var contexto = new ContextoTransacao(
-                request.ClienteId,
-                transacaoId,
-                valorTotal,
-                itens.Select(i => new ItemTransacao(i.ProdutoId, i.CategoriaId, i.Quantidade, i.ValorUnitario)).ToList());
-
-            var validacao = await validador.ValidarAsync(codigo, request.ClienteId, request.LojaId, canal, contexto, agora, ct);
-            transacao.CodigoVoucherInformado = codigo;
-
-            if (validacao.Aprovado)
+            if (!string.IsNullOrWhiteSpace(request.CodigoVoucher))
             {
-                var voucher = validacao.Voucher!;
-                // Se outra requisição resgatar o mesmo voucher entre a validação e aqui,
-                // ResgatarAsync lança ConflitoException (409) e nada é gravado.
-                await resgate.ResgatarAsync(voucher.Id, transacaoId, usuarioId, ct);
+                var codigo = request.CodigoVoucher.Trim();
+                var contexto = new ContextoTransacao(
+                    request.ClienteId,
+                    request.VendaId,
+                    valorTotal,
+                    itens.Select(i => new ItemTransacao(i.ProdutoId, i.CategoriaId, i.Quantidade, i.ValorUnitario)).ToList());
 
-                desconto = CalculadoraDesconto.Calcular(
-                    voucher.Campanha.TipoBeneficio.UnidadeValor,
-                    voucher.Campanha.ValorBeneficio,
-                    valorTotal);
-                transacao.VoucherId = voucher.Id;
-                transacao.ResultadoVoucher = ResultadosVoucher.Aprovado;
-                transacao.ValorDesconto = desconto;
-                voucherResposta = new VoucherAplicadoResponse(codigo, true, []);
+                var validacao = await validador.ValidarAsync(codigo, request.ClienteId, request.LojaId, canal, contexto, agora, ct);
+                transacao.CodigoVoucherInformado = codigo;
+
+                if (validacao.Aprovado)
+                {
+                    var voucher = validacao.Voucher!;
+                    // Se outra requisição resgatar o mesmo voucher entre a validação e aqui,
+                    // ResgatarAsync lança ConflitoException (409) e nada é gravado.
+                    await resgate.ResgatarAsync(voucher.Id, transacaoId, usuarioId, ct);
+
+                    var desconto = CalculadoraDesconto.Calcular(
+                        voucher.Campanha.TipoBeneficio.UnidadeValor,
+                        voucher.Campanha.ValorBeneficio,
+                        valorTotal);
+                    transacao.VoucherId = voucher.Id;
+                    transacao.ResultadoVoucher = ResultadosVoucher.Aprovado;
+                    transacao.ValorDesconto = desconto;
+                    voucherResposta = new VoucherAplicadoResponse(codigo, true, []);
+                }
+                else
+                {
+                    var motivos = validacao.Motivos.Select(m => new MotivoVoucherResponse(m.Codigo, m.Mensagem)).ToList();
+                    transacao.ResultadoVoucher = ResultadosVoucher.Rejeitado;
+                    transacao.MotivoRejeicaoVoucher = Truncar(string.Join(" ", validacao.Motivos.Select(m => $"[{m.Codigo}] {m.Mensagem}")));
+                    voucherResposta = new VoucherAplicadoResponse(codigo, false, motivos);
+                }
             }
-            else
-            {
-                var motivos = validacao.Motivos.Select(m => new MotivoVoucherResponse(m.Codigo, m.Mensagem)).ToList();
-                transacao.ResultadoVoucher = ResultadosVoucher.Rejeitado;
-                transacao.MotivoRejeicaoVoucher = Truncar(string.Join(" ", validacao.Motivos.Select(m => $"[{m.Codigo}] {m.Mensagem}")));
-                voucherResposta = new VoucherAplicadoResponse(codigo, false, motivos);
-            }
+
+            db.TransacoesCompra.Add(transacao);
+            await db.SaveChangesAsync(ct);
+            if (tx is not null)
+                await tx.CommitAsync(ct);
         }
+        catch (ConflitoException)
+        {
+            // Duas compras simultâneas com o mesmo venda_id e voucher: a perdedora do
+            // resgate devolve a transação que a vencedora gravou, em vez de 409.
+            var concorrente = await TentarDevolverExistenteAsync(request.VendaId, tx, ct);
+            if (concorrente is null)
+                throw;
 
-        db.TransacoesCompra.Add(transacao);
-        await db.SaveChangesAsync(ct);
-        if (tx is not null)
-            await tx.CommitAsync(ct);
+            return concorrente;
+        }
+        catch (DbUpdateException ex) when (VendaDuplicada(ex))
+        {
+            // Corrida entre duas requisições com o mesmo venda_id: o índice único decide.
+            // A transação perdedora é desfeita (inclusive o resgate de voucher) e devolve a
+            // transação que a outra requisição gravou.
+            var concorrente = await TentarDevolverExistenteAsync(request.VendaId, tx, ct);
+            if (concorrente is null)
+                throw;
+
+            return concorrente;
+        }
 
         // B30: a geração de novos vouchers roda em segundo plano, fora do caminho da resposta.
         await fila.EnfileirarAsync(transacaoId, ct);
 
-        return new TransacaoResponse(
-            transacao.Id,
-            transacao.ClienteId,
-            transacao.LojaId,
-            transacao.CanalId,
-            transacao.DataCompra,
-            transacao.Status,
-            valorTotal,
-            desconto,
-            valorTotal - desconto,
-            voucherResposta,
-            itens.Select(i => new ItemTransacaoResponse(
-                i.ProdutoId, i.CategoriaId, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorTotal)).ToList());
+        return new ResultadoRegistroTransacao(ToResponse(transacao, voucherResposta), true);
     }
 
-    private static void ValidarRequisicao(RegistrarTransacaoRequest request)
+    public async Task<TransacaoResponse> ObterPorIdAsync(Guid id, CancellationToken ct = default)
+    {
+        var transacao = await db.TransacoesCompra
+            .AsNoTracking()
+            .Include(t => t.Itens)
+            .FirstOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new NaoEncontradoException("TRANSACAO_NAO_ENCONTRADA", "Transação não encontrada.");
+
+        return ToResponse(transacao);
+    }
+
+    private async Task<ResultadoRegistroTransacao?> TentarDevolverExistenteAsync(
+        Guid vendaId, IDbContextTransaction? tx, CancellationToken ct)
+    {
+        if (tx is not null)
+            await tx.RollbackAsync(ct);
+        db.ChangeTracker.Clear();
+
+        var existente = await BuscarPorVendaIdAsync(vendaId, ct);
+        return existente is null ? null : new ResultadoRegistroTransacao(existente, false);
+    }
+
+    private async Task<TransacaoResponse?> BuscarPorVendaIdAsync(Guid vendaId, CancellationToken ct)
+    {
+        var transacao = await db.TransacoesCompra
+            .AsNoTracking()
+            .Include(t => t.Itens)
+            .FirstOrDefaultAsync(t => t.VendaId == vendaId, ct);
+
+        return transacao is null ? null : ToResponse(transacao);
+    }
+
+    private static decimal ValidarRequisicao(RegistrarTransacaoRequest request)
     {
         var erros = new List<ErroDetalhe>();
 
         if (request.ClienteId == Guid.Empty)
             erros.Add(new ErroDetalhe("clienteId", "CLIENTE_OBRIGATORIO", "O cliente é obrigatório."));
+        if (request.VendaId == Guid.Empty)
+            erros.Add(new ErroDetalhe("vendaId", "VENDA_ID_OBRIGATORIO", "O identificador da venda é obrigatório."));
         if (request.LojaId == Guid.Empty)
             erros.Add(new ErroDetalhe("lojaId", "LOJA_OBRIGATORIA", "A loja é obrigatória."));
         if (request.CanalId == Guid.Empty)
             erros.Add(new ErroDetalhe("canalId", "CANAL_OBRIGATORIO", "O canal é obrigatório."));
+        if (request.CodigoVoucher?.Trim().Length > 50)
+            erros.Add(new ErroDetalhe("codigoVoucher", "CODIGO_VOUCHER_INVALIDO", "O código do voucher deve ter no máximo 50 caracteres."));
 
+        var totalItens = 0m;
         if (request.Itens is null || request.Itens.Count == 0)
         {
             erros.Add(new ErroDetalhe("itens", "ITENS_OBRIGATORIOS", "Informe ao menos um item."));
@@ -151,18 +205,70 @@ public class TransacaoService(
             for (var i = 0; i < request.Itens.Count; i++)
             {
                 var item = request.Itens[i];
+                if (item is null)
+                {
+                    erros.Add(new ErroDetalhe($"itens[{i}]", "ITEM_OBRIGATORIO", "O item é obrigatório."));
+                    continue;
+                }
+
+                totalItens += decimal.Round(item.Quantidade * item.ValorUnitario, 2, MidpointRounding.AwayFromZero);
+
                 if (item.ProdutoId == Guid.Empty)
                     erros.Add(new ErroDetalhe($"itens[{i}].produtoId", "PRODUTO_OBRIGATORIO", "O produto é obrigatório."));
                 if (item.Quantidade <= 0)
                     erros.Add(new ErroDetalhe($"itens[{i}].quantidade", "QUANTIDADE_INVALIDA", "A quantidade deve ser maior que zero."));
                 if (item.ValorUnitario < 0)
                     erros.Add(new ErroDetalhe($"itens[{i}].valorUnitario", "VALOR_INVALIDO", "O valor unitário não pode ser negativo."));
+                if (item.Descricao is { Length: > 500 })
+                    erros.Add(new ErroDetalhe($"itens[{i}].descricao", "DESCRICAO_INVALIDA", "A descrição deve ter no máximo 500 caracteres."));
             }
         }
 
+        if (request.ValorTotal is null)
+            erros.Add(new ErroDetalhe("valorTotal", "VALOR_TOTAL_OBRIGATORIO", "O valor total é obrigatório."));
+        else if (request.ValorTotal < 0)
+            erros.Add(new ErroDetalhe("valorTotal", "VALOR_TOTAL_INVALIDO", "O valor total não pode ser negativo."));
+        else if (request.Itens is { Count: > 0 }
+                 && decimal.Round(request.ValorTotal.Value, 2, MidpointRounding.AwayFromZero) != totalItens)
+            erros.Add(new ErroDetalhe("valorTotal", "VALOR_TOTAL_DIVERGENTE", "O valor total deve corresponder à soma dos itens."));
+
         if (erros.Count > 0)
             throw new ValidacaoException(erros);
+
+        return totalItens;
     }
+
+    private static TransacaoResponse ToResponse(
+        TransacaoCompra transacao, VoucherAplicadoResponse? voucher = null)
+    {
+        voucher ??= transacao.CodigoVoucherInformado is null
+            ? null
+            : new VoucherAplicadoResponse(
+                transacao.CodigoVoucherInformado,
+                transacao.ResultadoVoucher == ResultadosVoucher.Aprovado,
+                []);
+
+        return new TransacaoResponse(
+            transacao.Id,
+            transacao.VendaId,
+            transacao.ClienteId,
+            transacao.LojaId,
+            transacao.CanalId,
+            transacao.DataCompra,
+            transacao.Status,
+            transacao.ValorTotal,
+            transacao.ValorDesconto,
+            transacao.ValorTotal - transacao.ValorDesconto,
+            transacao.ResultadoVoucher,
+            transacao.MotivoRejeicaoVoucher,
+            voucher,
+            transacao.Itens.Select(i => new ItemTransacaoResponse(
+                i.ProdutoId, i.CategoriaId, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorTotal)).ToList());
+    }
+
+    private static bool VendaDuplicada(DbUpdateException ex) =>
+        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg
+        && pg.ConstraintName == IndiceVendaUnica;
 
     private static string Truncar(string texto) =>
         texto.Length <= TamanhoMaximoMotivo ? texto : texto[..TamanhoMaximoMotivo];

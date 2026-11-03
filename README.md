@@ -132,7 +132,8 @@ O script sobe o banco, restaura o `dotnet-ef` fixado em `.config/dotnet-tools.js
 
 | Endpoint | O que faz |
 |---|---|
-| `POST /api/v1/transacoes` | Registra a compra. Com `codigoVoucher`, valida, resgata e aplica o desconto (percentual ou valor, conforme o tipo de benefício da campanha). Voucher rejeitado não impede a compra: a resposta traz `voucher.aceito = false` e os motivos. A resposta traz `valorTotal`, `desconto` e `valorFinal`. |
+| `POST /api/v1/transacoes` | Registra a compra uma única vez por `vendaId`. Com `codigoVoucher`, valida, resgata e aplica o desconto (percentual ou valor, conforme o tipo de benefício da campanha). Voucher rejeitado não impede a compra: a resposta traz `voucher.aceito = false` e os motivos. A resposta traz `valorTotal`, `desconto` e `valorFinal`. Reenvio do mesmo `vendaId` retorna `200` com a transação existente, sem duplicar. |
+| `GET /api/v1/transacoes/{id}` | Devolve a compra processada, com itens, valores e resultado do voucher. |
 | `GET /api/v1/clientes/{clienteId}/vouchers` | Vouchers do cliente, com `status` (Disponível, Utilizado, Expirado, Cancelado), `page` e `pageSize`. |
 | `GET /api/v1/vouchers/{codigo}` | Voucher com campanha de origem, validade e restrições. |
 

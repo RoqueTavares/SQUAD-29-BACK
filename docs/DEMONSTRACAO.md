@@ -80,17 +80,20 @@ curl -b cj http://localhost:5000/api/v1/vouchers/DEMO-CAFE15
 # 4. Compra usando o voucher: 1 Café Premium + 2 Sucos, canal App, Loja Centro
 curl -b cj -H 'Content-Type: application/json' -X POST http://localhost:5000/api/v1/transacoes -d '{
   "clienteId":"d0000000-0000-0000-0000-000000000031",
+  "vendaId":"e0000000-0000-0000-0000-000000000001",
   "lojaId":"d0000000-0000-0000-0000-000000000011",
   "canalId":"d0000000-0000-0000-0000-000000000022",
   "codigoVoucher":"DEMO-CAFE15",
+  "valorTotal": 51.90,
   "itens":[
     {"produtoId":"a0000000-0000-0000-0000-000000000001","categoriaId":"c0000000-0000-0000-0000-000000000001","quantidade":1,"valorUnitario":32.90},
     {"produtoId":"a0000000-0000-0000-0000-000000000002","categoriaId":"c0000000-0000-0000-0000-000000000001","quantidade":2,"valorUnitario":9.50}
   ]}'
-# -> valorTotal 51.90, desconto 15.00, valorFinal 36.90, voucher.aceito = true
+# -> 201, valorTotal 51.90, desconto 15.00, valorFinal 36.90, voucher.aceito = true
 
-# 5. Repetir a compra com o mesmo voucher -> 201, voucher.aceito = false (VOUCHER_JA_UTILIZADO)
-# 6. Com "codigoVoucher":"DEMO-EXPIRADO" -> 201, aceito = false (VOUCHER_EXPIRADO), sem desconto
+# 5. Repetir a mesma compra (mesmo vendaId) -> 200 com a transação já gravada, sem duplicar.
+#    Para testar o reuso do voucher, use outro vendaId -> 201, aceito = false (VOUCHER_JA_UTILIZADO).
+# 6. Com "codigoVoucher":"DEMO-EXPIRADO" e outro vendaId -> 201, aceito = false (VOUCHER_EXPIRADO), sem desconto
 
 # 7. Geração automática: depois da compra do passo 4 a Ana ganha vouchers novos
 #    (campanhas de item e de categoria; a de valor mínimo não, pois 51,90 < 100)
@@ -106,13 +109,20 @@ com o mesmo voucher (o seed deixa `DEMO-DESC10` disponível; precisa de compra �
 ```bash
 cat > compra.json <<'JSON'
 {"clienteId":"d0000000-0000-0000-0000-000000000031",
+ "vendaId":"e0000000-0000-0000-0000-000000000001",
  "lojaId":"d0000000-0000-0000-0000-000000000011",
  "canalId":"d0000000-0000-0000-0000-000000000022",
  "codigoVoucher":"DEMO-DESC10",
+ "valorTotal":149.00,
  "itens":[{"produtoId":"a0000000-0000-0000-0000-000000000004","categoriaId":"c0000000-0000-0000-0000-000000000002","quantidade":10,"valorUnitario":14.90}]}
 JSON
+# Duas compras distintas com o mesmo voucher precisam de vendaId diferentes;
+# com o mesmo vendaId a segunda seria idempotente (200), não uma nova compra.
+cp compra.json compra-1.json
+cp compra.json compra-2.json
+sed -i 's/e0000000-0000-0000-0000-000000000001/e0000000-0000-0000-0000-000000000002/' compra-2.json
 seq 2 | xargs -P2 -I{} curl -s -o /dev/null -w '%{http_code}\n' -b cj \
-  -H 'Content-Type: application/json' -X POST http://localhost:5000/api/v1/transacoes -d @compra.json
+  -H 'Content-Type: application/json' -X POST http://localhost:5000/api/v1/transacoes -d @compra-{}.json
 ```
 
 Esperado: um `201` com `voucher.aceito = true` e um `409` (`VOUCHER_JA_UTILIZADO`). Se as duas

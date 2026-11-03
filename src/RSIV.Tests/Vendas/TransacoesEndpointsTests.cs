@@ -2,7 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using RSIV.Api.Seguranca;
+using RSIV.Application.Seguranca;
 using RSIV.Domain.Campanhas;
+using RSIV.Domain.Comum;
 using RSIV.Tests.Infra;
 
 namespace RSIV.Tests.Vendas;
@@ -11,12 +14,15 @@ public class TransacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiFac
 {
     private const string Rota = "/api/v1/transacoes";
 
-    private static object Compra(Cenario c, string? codigoVoucher, decimal valorUnitario = 100m, int quantidade = 2) => new
+    private static object Compra(
+        Cenario c, string? codigoVoucher, decimal valorUnitario = 100m, int quantidade = 2, Guid? vendaId = null) => new
     {
         clienteId = c.ClienteId,
+        vendaId = vendaId ?? Guid.NewGuid(),
         lojaId = c.LojaId,
         canalId = c.CanalId,
         codigoVoucher,
+        valorTotal = valorUnitario * quantidade,
         itens = new[]
         {
             new { produtoId = Guid.NewGuid(), categoriaId = (Guid?)null, descricao = "Item", quantidade, valorUnitario }
@@ -216,7 +222,12 @@ public class TransacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiFac
 
         var resposta = await cliente.PostAsJsonAsync(Rota, new
         {
-            clienteId = cenario.ClienteId, lojaId = cenario.LojaId, canalId = cenario.CanalId, itens = Array.Empty<object>()
+            clienteId = cenario.ClienteId,
+            vendaId = Guid.NewGuid(),
+            lojaId = cenario.LojaId,
+            canalId = cenario.CanalId,
+            valorTotal = 0,
+            itens = Array.Empty<object>()
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
@@ -235,6 +246,140 @@ public class TransacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiFac
 
         Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
         Assert.Equal("CLIENTE_NAO_ENCONTRADO", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
+    }
+
+    [Fact]
+    public async Task Mesma_venda_nao_duplica_e_devolve_a_transacao_gravada()
+    {
+        var cenario = await SemearAsync();
+        var vendaId = Guid.NewGuid();
+        var cliente = factory.CriarClienteAutenticado("Administrador");
+
+        var primeira = await cliente.PostAsJsonAsync(Rota, Compra(cenario, null, vendaId: vendaId));
+        var segunda = await cliente.PostAsJsonAsync(Rota, Compra(cenario, null, vendaId: vendaId));
+
+        Assert.Equal(HttpStatusCode.Created, primeira.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, segunda.StatusCode);
+
+        var primeiraCorpo = await primeira.Content.ReadFromJsonAsync<JsonElement>();
+        var segundaCorpo = await segunda.Content.ReadFromJsonAsync<JsonElement>();
+        var id = primeiraCorpo.GetProperty("id").GetGuid();
+        Assert.Equal(id, segundaCorpo.GetProperty("id").GetGuid());
+        Assert.Equal(vendaId, segundaCorpo.GetProperty("vendaId").GetGuid());
+
+        await factory.ExecutarNoBancoAsync(async db =>
+        {
+            var transacao = await db.TransacoesCompra.SingleAsync(t => t.VendaId == vendaId);
+            Assert.Equal(id, transacao.Id);
+        });
+    }
+
+    [Fact]
+    public async Task Get_retorna_a_compra_processada_com_os_itens()
+    {
+        var cenario = await SemearAsync();
+        var vendaId = Guid.NewGuid();
+        var cliente = factory.CriarClienteAutenticado("Administrador");
+        var criada = await cliente.PostAsJsonAsync(Rota, Compra(cenario, null, vendaId: vendaId));
+        var id = (await criada.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var resposta = await cliente.GetAsync($"{Rota}/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(id, corpo.GetProperty("id").GetGuid());
+        Assert.Equal(vendaId, corpo.GetProperty("vendaId").GetGuid());
+        Assert.Equal(200m, corpo.GetProperty("valorTotal").GetDecimal());
+        Assert.Single(corpo.GetProperty("itens").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Get_de_transacao_inexistente_retorna_404()
+    {
+        var resposta = await factory.CriarClienteAutenticado("Administrador")
+            .GetAsync($"{Rota}/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
+        Assert.Equal("TRANSACAO_NAO_ENCONTRADA", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
+    }
+
+    [Fact]
+    public async Task Payload_sem_venda_id_retorna_400()
+    {
+        var cenario = await SemearAsync();
+        var cliente = factory.CriarClienteAutenticado("Administrador");
+
+        var resposta = await cliente.PostAsJsonAsync(Rota, new
+        {
+            clienteId = cenario.ClienteId,
+            lojaId = cenario.LojaId,
+            canalId = cenario.CanalId,
+            valorTotal = 200m,
+            itens = new[] { new { produtoId = Guid.NewGuid(), quantidade = 2, valorUnitario = 100m } }
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        var erro = Assert.Single(await RespostaErro.LerErrosAsync(resposta));
+        Assert.Equal("VENDA_ID_OBRIGATORIO", erro.Codigo());
+        Assert.Equal("vendaId", erro.Campo());
+    }
+
+    [Fact]
+    public async Task Valor_total_divergente_dos_itens_retorna_400()
+    {
+        var cenario = await SemearAsync();
+        var cliente = factory.CriarClienteAutenticado("Administrador");
+
+        var resposta = await cliente.PostAsJsonAsync(Rota, new
+        {
+            clienteId = cenario.ClienteId,
+            vendaId = Guid.NewGuid(),
+            lojaId = cenario.LojaId,
+            canalId = cenario.CanalId,
+            valorTotal = 199m,
+            itens = new[] { new { produtoId = Guid.NewGuid(), quantidade = 2, valorUnitario = 100m } }
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        var erro = Assert.Single(await RespostaErro.LerErrosAsync(resposta));
+        Assert.Equal("VALOR_TOTAL_DIVERGENTE", erro.Codigo());
+        Assert.Equal("valorTotal", erro.Campo());
+    }
+
+    [Fact]
+    public async Task Chave_de_API_do_sistema_de_vendas_registra_compra()
+    {
+        var cenario = await SemearAsync();
+        var codigo = $"API-{Guid.NewGuid():N}";
+        await SemearVoucherAsync(cenario, codigo);
+        var chave = $"chave-teste-{Guid.NewGuid():N}-{Guid.NewGuid():N}";
+        await factory.ExecutarNoBancoAsync(async db =>
+        {
+            db.ChavesApi.Add(new ChaveApi
+            {
+                Id = Guid.NewGuid(),
+                Nome = "Sistema de vendas",
+                Hash = ChaveApiHasher.Hash(chave),
+                Ativo = true,
+                CreatedAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+        });
+        var cliente = factory.CreateClient();
+        cliente.DefaultRequestHeaders.Add(ApiKeyAuthenticationHandler.Cabecalho, chave);
+
+        var resposta = await cliente.PostAsJsonAsync(Rota, Compra(cenario, codigo));
+
+        Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        var corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(corpo.GetProperty("voucher").GetProperty("aceito").GetBoolean());
+
+        await factory.ExecutarNoBancoAsync(async db =>
+        {
+            var voucher = await db.Vouchers.SingleAsync(v => v.Codigo == codigo);
+            var historico = await db.VouchersHistorico.SingleAsync(h => h.VoucherId == voucher.Id);
+            Assert.Null(historico.UsuarioId);
+        });
     }
 
     [Fact]

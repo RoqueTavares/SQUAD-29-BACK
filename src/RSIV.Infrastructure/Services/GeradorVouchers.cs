@@ -48,7 +48,7 @@ public class GeradorVouchers(
 
         var contexto = new ContextoTransacao(
             transacao.ClienteId,
-            transacao.Id,
+            transacao.VendaId,
             transacao.ValorTotal,
             transacao.Itens
                 .Select(i => new ItemTransacao(i.ProdutoId, i.CategoriaId, i.Quantidade, i.ValorUnitario))

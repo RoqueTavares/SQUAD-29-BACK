@@ -9,9 +9,11 @@ public record ItemTransacaoRequest(
 
 public record RegistrarTransacaoRequest(
     Guid ClienteId,
+    Guid VendaId,
     Guid LojaId,
     Guid CanalId,
     string? CodigoVoucher,
+    decimal? ValorTotal,
     List<ItemTransacaoRequest> Itens);
 
 public record MotivoVoucherResponse(string Codigo, string Mensagem);
@@ -32,6 +34,7 @@ public record ItemTransacaoResponse(
 
 public record TransacaoResponse(
     Guid Id,
+    Guid VendaId,
     Guid ClienteId,
     Guid LojaId,
     Guid CanalId,
@@ -40,5 +43,9 @@ public record TransacaoResponse(
     decimal ValorTotal,
     decimal Desconto,
     decimal ValorFinal,
+    string ResultadoVoucher,
+    string? MotivoRejeicaoVoucher,
     VoucherAplicadoResponse? Voucher,
     IReadOnlyList<ItemTransacaoResponse> Itens);
+
+public record ResultadoRegistroTransacao(TransacaoResponse Transacao, bool Criada);
