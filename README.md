@@ -147,4 +147,5 @@ O script sobe o banco, restaura o `dotnet-ef` fixado em `.config/dotnet-tools.js
 ## Documentação do sistema
 
 - Modelo de dados e regras de negócio: [docs/CONTEXTO_SISTEMA.md](docs/CONTEXTO_SISTEMA.md)
+- Resiliência em chamadas de saída: [docs/RESILIENCIA.md](docs/RESILIENCIA.md)
 - Decisões arquiteturais (ADRs): [docs/adr/](docs/adr/) (criadas conforme necessário)
