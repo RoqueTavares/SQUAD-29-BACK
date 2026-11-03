@@ -500,10 +500,6 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
 
-                    b.Property<DateTime?>("DataFimValidade")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_fim_validade");
-
                     b.Property<DateTime>("DataGeracao")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -513,6 +509,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.Property<DateTime?>("DataUtilizacao")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("data_utilizacao");
+
+                    b.Property<DateTime?>("DataValidade")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("data_validade");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -545,7 +545,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_voucher_transacao_origem_id_campanha_id");
 
-                    b.ToTable("Voucher", (string)null);
+                    b.ToTable("Voucher", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_voucher_status", "status IN ('Disponível', 'Utilizado', 'Expirado', 'Cancelado')");
+                        });
                 });
 
             modelBuilder.Entity("RSIV.Domain.Campanhas.VoucherHistorico", b =>
@@ -556,23 +559,15 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<DateTime>("DataEvento")
+                    b.Property<DateTime>("DataAlteracao")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
-                        .HasColumnName("data_evento")
+                        .HasColumnName("data_alteracao")
                         .HasDefaultValueSql("now()");
 
                     b.Property<string>("Observacao")
                         .HasColumnType("text")
                         .HasColumnName("observacao");
-
-                    b.Property<string>("Origem")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasDefaultValue("Sistema")
-                        .HasColumnName("origem");
 
                     b.Property<string>("StatusAnterior")
                         .HasMaxLength(30)
@@ -604,9 +599,9 @@ namespace RSIV.Infrastructure.Data.Migrations
 
                     b.ToTable("Voucher_Historico", null, t =>
                         {
-                            t.HasCheckConstraint("ck_voucher_historico_status_anterior", "status_anterior IS NULL OR status_anterior IN ('Disponivel', 'Utilizado', 'Expirado', 'Cancelado')");
+                            t.HasCheckConstraint("ck_voucher_historico_status_anterior", "status_anterior IS NULL OR status_anterior IN ('Disponível', 'Utilizado', 'Expirado', 'Cancelado')");
 
-                            t.HasCheckConstraint("ck_voucher_historico_status_novo", "status_novo IN ('Disponivel', 'Utilizado', 'Expirado', 'Cancelado')");
+                            t.HasCheckConstraint("ck_voucher_historico_status_novo", "status_novo IN ('Disponível', 'Utilizado', 'Expirado', 'Cancelado')");
                         });
                 });
 
@@ -1011,12 +1006,17 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("motivo_rejeicao_voucher");
 
-                    b.Property<string>("Status")
                     b.Property<string>("ResultadoVoucher")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("resultado_voucher");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace RSIV.Infrastructure.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class Inicial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -24,6 +24,21 @@ namespace RSIV.Infrastructure.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_canal", x => x.id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Chave_Api",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
+                    nome = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    hash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    ativo = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_chave_api", x => x.id);
                 });
 
             migrationBuilder.CreateTable(
@@ -177,6 +192,7 @@ namespace RSIV.Infrastructure.Data.Migrations
                     data_inicio = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     data_fim = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     tipo_beneficio_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    valor_beneficio = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
                     status = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
                     gestor_id = table.Column<Guid>(type: "uuid", nullable: true),
                     data_decisao = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
@@ -393,48 +409,21 @@ namespace RSIV.Infrastructure.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Voucher",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
-                    codigo = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    campanha_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    cliente_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    status = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
-                    data_geracao = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
-                    data_validade = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    data_utilizacao = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
-                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_voucher", x => x.id);
-                    table.ForeignKey(
-                        name: "fk_voucher_campanha_campanha_id",
-                        column: x => x.campanha_id,
-                        principalTable: "Campanha",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "fk_voucher_cliente_cliente_id",
-                        column: x => x.cliente_id,
-                        principalTable: "Cliente",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "Transacao_Compra",
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
+                    venda_id = table.Column<Guid>(type: "uuid", nullable: false),
                     cliente_id = table.Column<Guid>(type: "uuid", nullable: false),
                     loja_id = table.Column<Guid>(type: "uuid", nullable: false),
                     canal_id = table.Column<Guid>(type: "uuid", nullable: false),
                     voucher_id = table.Column<Guid>(type: "uuid", nullable: true),
                     valor_total = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
+                    valor_desconto = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false, defaultValue: 0m),
+                    codigo_voucher_informado = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    motivo_rejeicao_voucher = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     status = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    resultado_voucher = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
                     data_compra = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
@@ -460,10 +449,68 @@ namespace RSIV.Infrastructure.Data.Migrations
                         principalTable: "Loja",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Transacao_Item",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
+                    transacao_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    produto_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    categoria_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    descricao = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    quantidade = table.Column<int>(type: "integer", nullable: false),
+                    valor_unitario = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
+                    valor_total = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_transacao_item", x => x.id);
                     table.ForeignKey(
-                        name: "fk_transacao_compra_voucher_voucher_id",
-                        column: x => x.voucher_id,
-                        principalTable: "Voucher",
+                        name: "fk_transacao_item_transacao_compra_transacao_id",
+                        column: x => x.transacao_id,
+                        principalTable: "Transacao_Compra",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Voucher",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
+                    codigo = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    campanha_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    cliente_id = table.Column<Guid>(type: "uuid", nullable: false),
+                    transacao_origem_id = table.Column<Guid>(type: "uuid", nullable: true),
+                    status = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    data_geracao = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
+                    data_validade = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    data_utilizacao = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "now()"),
+                    updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_voucher", x => x.id);
+                    table.CheckConstraint("ck_voucher_status", "status IN ('Disponível', 'Utilizado', 'Expirado', 'Cancelado')");
+                    table.ForeignKey(
+                        name: "fk_voucher_campanha_campanha_id",
+                        column: x => x.campanha_id,
+                        principalTable: "Campanha",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_voucher_cliente_cliente_id",
+                        column: x => x.cliente_id,
+                        principalTable: "Cliente",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "fk_voucher_transacao_compra_transacao_origem_id",
+                        column: x => x.transacao_origem_id,
+                        principalTable: "Transacao_Compra",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -483,6 +530,8 @@ namespace RSIV.Infrastructure.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("pk_voucher_historico", x => x.id);
+                    table.CheckConstraint("ck_voucher_historico_status_anterior", "status_anterior IS NULL OR status_anterior IN ('Disponível', 'Utilizado', 'Expirado', 'Cancelado')");
+                    table.CheckConstraint("ck_voucher_historico_status_novo", "status_novo IN ('Disponível', 'Utilizado', 'Expirado', 'Cancelado')");
                     table.ForeignKey(
                         name: "fk_voucher_historico_usuario_usuario_id",
                         column: x => x.usuario_id,
@@ -495,29 +544,6 @@ namespace RSIV.Infrastructure.Data.Migrations
                         principalTable: "Voucher",
                         principalColumn: "id",
                         onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Transacao_Item",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
-                    transacao_id = table.Column<Guid>(type: "uuid", nullable: false),
-                    produto_id = table.Column<Guid>(type: "uuid", nullable: true),
-                    descricao = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    quantidade = table.Column<int>(type: "integer", nullable: false),
-                    valor_unitario = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
-                    valor_total = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_transacao_item", x => x.id);
-                    table.ForeignKey(
-                        name: "fk_transacao_item_transacao_compra_transacao_id",
-                        column: x => x.transacao_id,
-                        principalTable: "Transacao_Compra",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
@@ -559,6 +585,12 @@ namespace RSIV.Infrastructure.Data.Migrations
                 name: "ux_campo_parametro_tipo_regra_id_chave",
                 table: "Campo_Parametro",
                 columns: new[] { "tipo_regra_id", "chave" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "ux_chave_api_hash",
+                table: "Chave_Api",
+                column: "hash",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -648,6 +680,12 @@ namespace RSIV.Infrastructure.Data.Migrations
                 column: "voucher_id");
 
             migrationBuilder.CreateIndex(
+                name: "ux_transacao_compra_venda_id",
+                table: "Transacao_Compra",
+                column: "venda_id",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "ix_transacao_item_transacao_id",
                 table: "Transacao_Item",
                 column: "transacao_id");
@@ -680,6 +718,12 @@ namespace RSIV.Infrastructure.Data.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "ux_voucher_transacao_origem_id_campanha_id",
+                table: "Voucher",
+                columns: new[] { "transacao_origem_id", "campanha_id" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "ix_voucher_historico_usuario_id",
                 table: "Voucher_Historico",
                 column: "usuario_id");
@@ -688,11 +732,63 @@ namespace RSIV.Infrastructure.Data.Migrations
                 name: "ix_voucher_historico_voucher_id",
                 table: "Voucher_Historico",
                 column: "voucher_id");
+
+            migrationBuilder.AddForeignKey(
+                name: "fk_transacao_compra_voucher_voucher_id",
+                table: "Transacao_Compra",
+                column: "voucher_id",
+                principalTable: "Voucher",
+                principalColumn: "id",
+                onDelete: ReferentialAction.Restrict);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropForeignKey(
+                name: "fk_campanha_grupo_lojas_grupo_id",
+                table: "Campanha");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_loja_grupo_lojas_grupo_id",
+                table: "Loja");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_usuario_grupo_lojas_grupo_id",
+                table: "Usuario");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_campanha_tipo_beneficio_tipo_beneficio_id",
+                table: "Campanha");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_campanha_usuario_gestor_id",
+                table: "Campanha");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_voucher_campanha_campanha_id",
+                table: "Voucher");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_transacao_compra_canal_canal_id",
+                table: "Transacao_Compra");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_transacao_compra_loja_loja_id",
+                table: "Transacao_Compra");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_transacao_compra_cliente_cliente_id",
+                table: "Transacao_Compra");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_voucher_cliente_cliente_id",
+                table: "Voucher");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_transacao_compra_voucher_voucher_id",
+                table: "Transacao_Compra");
+
             migrationBuilder.DropTable(
                 name: "Campanha_Canal");
 
@@ -704,6 +800,9 @@ namespace RSIV.Infrastructure.Data.Migrations
 
             migrationBuilder.DropTable(
                 name: "Campo_Parametro");
+
+            migrationBuilder.DropTable(
+                name: "Chave_Api");
 
             migrationBuilder.DropTable(
                 name: "Log_Operacao");
@@ -727,22 +826,7 @@ namespace RSIV.Infrastructure.Data.Migrations
                 name: "Tipo_Regra");
 
             migrationBuilder.DropTable(
-                name: "Transacao_Compra");
-
-            migrationBuilder.DropTable(
-                name: "Canal");
-
-            migrationBuilder.DropTable(
-                name: "Loja");
-
-            migrationBuilder.DropTable(
-                name: "Voucher");
-
-            migrationBuilder.DropTable(
-                name: "Campanha");
-
-            migrationBuilder.DropTable(
-                name: "Cliente");
+                name: "Grupo_Lojas");
 
             migrationBuilder.DropTable(
                 name: "Tipo_Beneficio");
@@ -751,7 +835,22 @@ namespace RSIV.Infrastructure.Data.Migrations
                 name: "Usuario");
 
             migrationBuilder.DropTable(
-                name: "Grupo_Lojas");
+                name: "Campanha");
+
+            migrationBuilder.DropTable(
+                name: "Canal");
+
+            migrationBuilder.DropTable(
+                name: "Loja");
+
+            migrationBuilder.DropTable(
+                name: "Cliente");
+
+            migrationBuilder.DropTable(
+                name: "Voucher");
+
+            migrationBuilder.DropTable(
+                name: "Transacao_Compra");
         }
     }
 }
