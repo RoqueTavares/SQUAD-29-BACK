@@ -14,8 +14,7 @@ namespace RSIV.Infrastructure.Services;
 public class TransacaoService(
     AppDbContext db,
     IVoucherValidador validador,
-    IVoucherResgateService resgate,
-    IFilaGeracaoVoucher fila) : ITransacaoService
+    IVoucherResgateService resgate) : ITransacaoService
 {
     private const int TamanhoMaximoMotivo = 500;
     private const string IndiceVendaUnica = "ux_transacao_compra_venda_id";
@@ -157,6 +156,35 @@ public class TransacaoService(
             ?? throw new NaoEncontradoException("TRANSACAO_NAO_ENCONTRADA", "Transação não encontrada.");
 
         return ToResponse(transacao);
+        // B30: o job de geração de vouchers é gravado junto com a compra; quem o processa é o
+        // worker, fora do caminho da resposta. Assim a compra não espera o motor de regras.
+        db.TransacoesCompra.Add(transacao);
+        db.JobsGeracaoVoucher.Add(new JobGeracaoVoucher
+        {
+            Id = Guid.NewGuid(),
+            TransacaoId = transacaoId,
+            Status = StatusJobGeracao.Pendente,
+            Tentativas = 0,
+            ProximaTentativaEm = agora,
+            CriadoEm = agora
+        });
+        await db.SaveChangesAsync(ct);
+        if (tx is not null)
+            await tx.CommitAsync(ct);
+
+        return new TransacaoResponse(
+            transacao.Id,
+            transacao.ClienteId,
+            transacao.LojaId,
+            transacao.CanalId,
+            transacao.DataCompra,
+            transacao.Status,
+            valorTotal,
+            desconto,
+            valorTotal - desconto,
+            voucherResposta,
+            itens.Select(i => new ItemTransacaoResponse(
+                i.ProdutoId, i.CategoriaId, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorTotal)).ToList());
     }
 
     private async Task<ResultadoRegistroTransacao?> TentarDevolverExistenteAsync(

@@ -136,6 +136,10 @@ O script sobe o banco, restaura o `dotnet-ef` fixado em `.config/dotnet-tools.js
 | `GET /api/v1/transacoes/{id}` | Devolve a compra processada, com itens, valores e resultado do voucher. |
 | `GET /api/v1/clientes/{clienteId}/vouchers` | Vouchers do cliente, com `status` (Disponível, Utilizado, Expirado, Cancelado), `page` e `pageSize`. |
 | `GET /api/v1/vouchers/{codigo}` | Voucher com campanha de origem, validade e restrições. |
+| `POST /api/v1/vouchers/validar` | Pré-checagem do voucher sem resgatá-lo. Recebe cliente, loja, canal, `codigoVoucher`, `valorTotal` e itens opcionais. Retorna `aprovado`, `motivos`, `desconto`, `valorFinal` e o `beneficio` a aplicar. |
+
+A rota de validação de voucher aceita JWT com os papéis `Administrador`/`Gestor`
+e `X-Api-Key` com o papel `Aplicacao`.
 
 - O resgate é um `UPDATE` condicional (`WHERE status = 'Disponível'`) na mesma transação do histórico:
   em requisições simultâneas, só uma passa e a outra recebe `409`.

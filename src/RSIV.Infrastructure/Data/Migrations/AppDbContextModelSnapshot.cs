@@ -964,6 +964,68 @@ namespace RSIV.Infrastructure.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RSIV.Domain.Vendas.JobGeracaoVoucher", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime?>("ConcluidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("concluido_em");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime>("ProximaTentativaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("proxima_tentativa_em");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("Tentativas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("tentativas");
+
+                    b.Property<Guid>("TransacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transacao_id");
+
+                    b.Property<string>("UltimoErro")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("ultimo_erro");
+
+                    b.Property<int>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("versao");
+
+                    b.HasKey("Id")
+                        .HasName("pk_job_geracao_voucher");
+
+                    b.HasIndex("TransacaoId")
+                        .HasDatabaseName("ix_job_geracao_voucher_transacao_id");
+
+                    b.HasIndex("Status", "ProximaTentativaEm")
+                        .HasDatabaseName("ix_job_geracao_voucher_status_proxima_tentativa");
+
+                    b.ToTable("Job_Geracao_Voucher", (string)null);
+                });
+
             modelBuilder.Entity("RSIV.Domain.Vendas.TransacaoCompra", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1348,6 +1410,18 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasConstraintName("fk_usuario_grupo_lojas_grupo_id");
 
                     b.Navigation("Grupo");
+                });
+
+            modelBuilder.Entity("RSIV.Domain.Vendas.JobGeracaoVoucher", b =>
+                {
+                    b.HasOne("RSIV.Domain.Vendas.TransacaoCompra", "Transacao")
+                        .WithMany()
+                        .HasForeignKey("TransacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_geracao_voucher_transacao_transacao_id");
+
+                    b.Navigation("Transacao");
                 });
 
             modelBuilder.Entity("RSIV.Domain.Vendas.TransacaoCompra", b =>
