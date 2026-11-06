@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RSIV.Domain.Campanhas;
-using RSIV.Domain.Enums;
 
 namespace RSIV.Infrastructure.Data.Configurations.Campanhas;
 
@@ -13,10 +12,10 @@ public class VoucherHistoricoConfiguration : IEntityTypeConfiguration<VoucherHis
         {
             table.HasCheckConstraint(
                 "ck_voucher_historico_status_anterior",
-                "status_anterior IS NULL OR status_anterior IN ('Disponivel', 'Utilizado', 'Expirado', 'Cancelado')");
+                "status_anterior IS NULL OR status_anterior IN ('Disponível', 'Utilizado', 'Expirado', 'Cancelado')");
             table.HasCheckConstraint(
                 "ck_voucher_historico_status_novo",
-                "status_novo IN ('Disponivel', 'Utilizado', 'Expirado', 'Cancelado')");
+                "status_novo IN ('Disponível', 'Utilizado', 'Expirado', 'Cancelado')");
         });
 
         builder.HasKey(x => x.Id).HasName("pk_voucher_historico");
@@ -24,10 +23,9 @@ public class VoucherHistoricoConfiguration : IEntityTypeConfiguration<VoucherHis
         builder.Property(x => x.Id).HasColumnName("id").HasColumnType("uuid").HasDefaultValueSql("gen_random_uuid()");
         builder.Property(x => x.VoucherId).HasColumnName("voucher_id").HasColumnType("uuid");
         builder.Property(x => x.UsuarioId).HasColumnName("usuario_id").HasColumnType("uuid");
-        builder.Property(x => x.StatusAnterior).HasColumnName("status_anterior").HasConversion<string>().HasMaxLength(30);
-        builder.Property(x => x.StatusNovo).HasColumnName("status_novo").HasConversion<string>().HasMaxLength(30).IsRequired();
-        builder.Property(x => x.DataEvento).HasColumnName("data_evento").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
-        builder.Property(x => x.Origem).HasColumnName("origem").HasMaxLength(50).IsRequired().HasDefaultValue("Sistema");
+        builder.Property(x => x.StatusAnterior).HasColumnName("status_anterior").HasMaxLength(30);
+        builder.Property(x => x.StatusNovo).HasColumnName("status_novo").HasMaxLength(30).IsRequired();
+        builder.Property(x => x.DataAlteracao).HasColumnName("data_alteracao").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.Observacao).HasColumnName("observacao").HasColumnType("text");
 
         builder.HasIndex(x => x.VoucherId).HasDatabaseName("ix_voucher_historico_voucher_id");

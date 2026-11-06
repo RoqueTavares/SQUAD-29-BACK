@@ -1,4 +1,31 @@
+using RSIV.Application.Vendas.DTOs;
+
 namespace RSIV.Application.Vouchers.DTOs;
+
+public record ValidarVoucherRequest(
+    Guid ClienteId,
+    Guid LojaId,
+    Guid CanalId,
+    string? CodigoVoucher,
+    string? Codigo,
+    decimal? ValorTotal,
+    List<ItemTransacaoRequest>? Itens);
+
+public record BeneficioVoucherResponse(
+    string TipoBeneficio,
+    string? UnidadeValor,
+    decimal? ValorBeneficio,
+    decimal Desconto,
+    decimal ValorFinal);
+
+public record ValidarVoucherResponse(
+    bool Aprovado,
+    string Codigo,
+    decimal ValorTotal,
+    decimal Desconto,
+    decimal ValorFinal,
+    IReadOnlyList<MotivoVoucherResponse> Motivos,
+    BeneficioVoucherResponse? Beneficio);
 
 public record VoucherResumoResponse(
     Guid Id,

@@ -12,8 +12,7 @@ namespace RSIV.Infrastructure.Services;
 public class TransacaoService(
     AppDbContext db,
     IVoucherValidador validador,
-    IVoucherResgateService resgate,
-    IFilaGeracaoVoucher fila) : ITransacaoService
+    IVoucherResgateService resgate) : ITransacaoService
 {
     private const int TamanhoMaximoMotivo = 500;
 
@@ -54,6 +53,8 @@ public class TransacaoService(
             CanalId = request.CanalId,
             ValorTotal = valorTotal,
             Status = StatusTransacao.Concluida,
+            VendaId = transacaoId,
+            ResultadoVoucher = ResultadosVoucher.SemVoucher,
             DataCompra = agora,
             CreatedAt = agora,
             UpdatedAt = agora,
@@ -76,7 +77,7 @@ public class TransacaoService(
                 request.ClienteId,
                 transacaoId,
                 valorTotal,
-                itens.Select(i => new ItemTransacao(i.ProdutoId!.Value, i.CategoriaId, i.Quantidade, i.ValorUnitario)).ToList());
+                itens.Select(i => new ItemTransacao(i.ProdutoId, i.CategoriaId, i.Quantidade, i.ValorUnitario)).ToList());
 
             var validacao = await validador.ValidarAsync(codigo, request.ClienteId, request.LojaId, canal, contexto, agora, ct);
             transacao.CodigoVoucherInformado = codigo;
@@ -93,24 +94,34 @@ public class TransacaoService(
                     voucher.Campanha.ValorBeneficio,
                     valorTotal);
                 transacao.VoucherId = voucher.Id;
+                transacao.ResultadoVoucher = ResultadosVoucher.Aprovado;
                 transacao.ValorDesconto = desconto;
                 voucherResposta = new VoucherAplicadoResponse(codigo, true, []);
             }
             else
             {
                 var motivos = validacao.Motivos.Select(m => new MotivoVoucherResponse(m.Codigo, m.Mensagem)).ToList();
+                transacao.ResultadoVoucher = ResultadosVoucher.Rejeitado;
                 transacao.MotivoRejeicaoVoucher = Truncar(string.Join(" ", validacao.Motivos.Select(m => $"[{m.Codigo}] {m.Mensagem}")));
                 voucherResposta = new VoucherAplicadoResponse(codigo, false, motivos);
             }
         }
 
+        // B30: o job de geração de vouchers é gravado junto com a compra; quem o processa é o
+        // worker, fora do caminho da resposta. Assim a compra não espera o motor de regras.
         db.TransacoesCompra.Add(transacao);
+        db.JobsGeracaoVoucher.Add(new JobGeracaoVoucher
+        {
+            Id = Guid.NewGuid(),
+            TransacaoId = transacaoId,
+            Status = StatusJobGeracao.Pendente,
+            Tentativas = 0,
+            ProximaTentativaEm = agora,
+            CriadoEm = agora
+        });
         await db.SaveChangesAsync(ct);
         if (tx is not null)
             await tx.CommitAsync(ct);
-
-        // B30: a geração de novos vouchers roda em segundo plano, fora do caminho da resposta.
-        await fila.EnfileirarAsync(transacaoId, ct);
 
         return new TransacaoResponse(
             transacao.Id,
@@ -124,7 +135,7 @@ public class TransacaoService(
             valorTotal - desconto,
             voucherResposta,
             itens.Select(i => new ItemTransacaoResponse(
-                i.ProdutoId!.Value, i.CategoriaId, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorTotal)).ToList());
+                i.ProdutoId, i.CategoriaId, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorTotal)).ToList());
     }
 
     private static void ValidarRequisicao(RegistrarTransacaoRequest request)
