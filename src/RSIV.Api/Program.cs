@@ -7,7 +7,9 @@ using RSIV.Application.Auth;
 using RSIV.Application.CamposParametro;
 using RSIV.Application.Clientes;
 using RSIV.Application.Campanhas;
+using RSIV.Application.Canais;
 using RSIV.Application.GruposLojas;
+using RSIV.Application.Lojas;
 using RSIV.Application.Solicitacoes;
 using RSIV.Application.Vendas;
 using RSIV.Application.Vouchers;
@@ -53,6 +55,8 @@ builder.Services.AddScoped<ITipoRegraService, TipoRegraService>();
 builder.Services.AddScoped<ICampoParametroService, CampoParametroService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IGrupoLojasService, GrupoLojasService>();
+builder.Services.AddScoped<ILojaService, LojaService>();
+builder.Services.AddScoped<ICanalService, CanalService>();
 
 // Vendas e vouchers (B26-B31)
 builder.Services.AddScoped<ValidadorRestricoes>();
@@ -62,8 +66,6 @@ builder.Services.AddScoped<ITransacaoService, TransacaoService>();
 builder.Services.AddScoped<IGeradorVouchers, GeradorVouchers>();
 builder.Services.AddScoped<IVoucherConsultaService, VoucherConsultaService>();
 builder.Services.AddScoped<IVoucherValidacaoService, VoucherValidacaoService>();
-builder.Services.AddSingleton<FilaGeracaoVoucher>();
-builder.Services.AddSingleton<IFilaGeracaoVoucher>(sp => sp.GetRequiredService<FilaGeracaoVoucher>());
 builder.Services.AddSingleton(builder.Configuration.GetSection(FilaVouchersOptions.Secao).Get<FilaVouchersOptions>() ?? new FilaVouchersOptions());
 builder.Services.AddSingleton<IProcessadorJobsVoucher, ProcessadorJobsVoucher>();
 builder.Services.AddHostedService<GeracaoVoucherWorker>();
