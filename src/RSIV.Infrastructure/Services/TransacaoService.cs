@@ -114,7 +114,17 @@ public class TransacaoService(
                 }
             }
 
+            // B30: o job de geração de vouchers é gravado junto com a compra; o worker o processa fora do caminho da resposta.
             db.TransacoesCompra.Add(transacao);
+            db.JobsGeracaoVoucher.Add(new JobGeracaoVoucher
+            {
+                Id = Guid.NewGuid(),
+                TransacaoId = transacaoId,
+                Status = StatusJobGeracao.Pendente,
+                Tentativas = 0,
+                ProximaTentativaEm = agora,
+                CriadoEm = agora
+            });
             await db.SaveChangesAsync(ct);
             if (tx is not null)
                 await tx.CommitAsync(ct);
@@ -141,9 +151,6 @@ public class TransacaoService(
             return concorrente;
         }
 
-        // B30: a geração de novos vouchers roda em segundo plano, fora do caminho da resposta.
-        await fila.EnfileirarAsync(transacaoId, ct);
-
         return new ResultadoRegistroTransacao(ToResponse(transacao, voucherResposta), true);
     }
 
@@ -156,35 +163,6 @@ public class TransacaoService(
             ?? throw new NaoEncontradoException("TRANSACAO_NAO_ENCONTRADA", "Transação não encontrada.");
 
         return ToResponse(transacao);
-        // B30: o job de geração de vouchers é gravado junto com a compra; quem o processa é o
-        // worker, fora do caminho da resposta. Assim a compra não espera o motor de regras.
-        db.TransacoesCompra.Add(transacao);
-        db.JobsGeracaoVoucher.Add(new JobGeracaoVoucher
-        {
-            Id = Guid.NewGuid(),
-            TransacaoId = transacaoId,
-            Status = StatusJobGeracao.Pendente,
-            Tentativas = 0,
-            ProximaTentativaEm = agora,
-            CriadoEm = agora
-        });
-        await db.SaveChangesAsync(ct);
-        if (tx is not null)
-            await tx.CommitAsync(ct);
-
-        return new TransacaoResponse(
-            transacao.Id,
-            transacao.ClienteId,
-            transacao.LojaId,
-            transacao.CanalId,
-            transacao.DataCompra,
-            transacao.Status,
-            valorTotal,
-            desconto,
-            valorTotal - desconto,
-            voucherResposta,
-            itens.Select(i => new ItemTransacaoResponse(
-                i.ProdutoId, i.CategoriaId, i.Descricao, i.Quantidade, i.ValorUnitario, i.ValorTotal)).ToList());
     }
 
     private async Task<ResultadoRegistroTransacao?> TentarDevolverExistenteAsync(

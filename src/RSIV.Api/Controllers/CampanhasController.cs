@@ -2,7 +2,6 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using RSIV.Api.Seguranca;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Campanhas.DTOs;
@@ -14,7 +13,6 @@ namespace RSIV.Api.Controllers;
 [ApiController]
 [Route("api/v1/campanhas")]
 [Authorize(Roles = "Gestor,Administrador")]
-[EnableRateLimiting(SegurancaExtensions.PoliticaGeral)]
 public class CampanhasController(
     ICampanhaService campanhaService,
     ICampanhaPublicacaoValidator publicacaoValidator,
