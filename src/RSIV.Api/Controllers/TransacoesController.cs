@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using RSIV.Api.Seguranca;
 using RSIV.Application.Vendas;
 using RSIV.Application.Vendas.DTOs;
 using RSIV.Domain.Enums;
@@ -10,6 +12,7 @@ namespace RSIV.Api.Controllers;
 [ApiController]
 [Route("api/v1/transacoes")]
 [Authorize(Roles = "Administrador,Gestor," + Perfis.Aplicacao)]
+[EnableRateLimiting(SegurancaExtensions.PoliticaCompra)]
 public class TransacoesController(ITransacaoService transacaoService) : ControllerBase
 {
     // B26: registra a compra uma única vez por venda_id. Com "codigoVoucher", valida,
