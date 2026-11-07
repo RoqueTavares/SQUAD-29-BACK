@@ -1,8 +1,12 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RSIV.Application.Vouchers;
 using RSIV.Application.Vouchers.DTOs;
+using RSIV.Domain.Campanhas;
 using RSIV.Domain.Enums;
+using RSIV.Domain.Exceptions;
 
 namespace RSIV.Api.Controllers;
 
@@ -10,7 +14,8 @@ namespace RSIV.Api.Controllers;
 [Route("api/v1")]
 public class VouchersController(
     IVoucherConsultaService consulta,
-    IVoucherValidacaoService validacao) : ControllerBase
+    IVoucherValidacaoService validacao,
+    IVoucherCancelamentoService cancelamento) : ControllerBase
 {
     // Vouchers do cliente, com filtro por status (Disponível, Utilizado, Expirado, Cancelado) e paginação.
     [HttpGet("clientes/{clienteId:guid}/vouchers")]
@@ -36,4 +41,25 @@ public class VouchersController(
     public async Task<IActionResult> Validar(
         [FromBody] ValidarVoucherRequest request, CancellationToken ct)
         => Ok(await validacao.ValidarAsync(request, ct));
+
+    // Cancela o voucher (apenas Disponível → Cancelado). Voucher cancelado não é aplicado
+    // e não será expirado pelo worker de expiração automática.
+    [HttpPatch("vouchers/{codigo}/status")]
+    [Authorize(Roles = "Administrador,Gestor")]
+    public async Task<IActionResult> AlterarStatus(
+        string codigo,
+        [FromBody] CancelarVoucherRequest request,
+        CancellationToken ct = default)
+    {
+        if (!string.Equals(request.NovoStatus, StatusVoucher.Cancelado, StringComparison.OrdinalIgnoreCase))
+            throw new ValidacaoException("STATUS_INVALIDO",
+                "Apenas Cancelado é permitido nesta operação.", "novoStatus");
+
+        var sub = User.FindFirstValue(ClaimTypes.NameIdentifier)
+               ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        Guid.TryParse(sub, out var usuarioId);
+
+        await cancelamento.CancelarAsync(codigo, usuarioId == Guid.Empty ? null : usuarioId, ct);
+        return NoContent();
+    }
 }
