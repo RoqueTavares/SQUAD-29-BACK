@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using RSIV.Api.Errors;
 using RSIV.Api.Seguranca;
@@ -13,6 +13,7 @@ using RSIV.Application.Vendas;
 using RSIV.Application.Vouchers;
 using RSIV.Application.TiposBeneficio;
 using RSIV.Application.TiposRegra;
+using RSIV.Application.Logs;
 using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
 using RSIV.Infrastructure.Seed;
@@ -69,6 +70,10 @@ builder.Services.AddSingleton<IFilaGeracaoVoucher>(sp => sp.GetRequiredService<F
 builder.Services.AddSingleton(builder.Configuration.GetSection(FilaVouchersOptions.Secao).Get<FilaVouchersOptions>() ?? new FilaVouchersOptions());
 builder.Services.AddSingleton<IProcessadorJobsVoucher, ProcessadorJobsVoucher>();
 builder.Services.AddHostedService<GeracaoVoucherWorker>();
+
+// Log de operacoes
+builder.Services.AddScoped<ILogOperacaoService, LogOperacaoService>();
+builder.Services.AddScoped<ILogConsultaService, LogOperacaoService>();
 
 var app = builder.Build();
 
