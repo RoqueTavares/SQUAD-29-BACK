@@ -38,6 +38,7 @@ builder.Services.AddLimitacaoDeTentativas(builder.Configuration);
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICampanhaService, CampanhaService>();
+builder.Services.AddScoped<ICampanhaDesempenhoService, CampanhaDesempenhoService>();
 builder.Services.AddScoped<ICampanhaRegraService, CampanhaRegraService>();
 builder.Services.AddScoped<IAvaliadorRegra, AvaliadorValorMinimo>();
 builder.Services.AddScoped<IAvaliadorRegra, AvaliadorItemEspecifico>();
@@ -62,11 +63,16 @@ builder.Services.AddScoped<ITransacaoService, TransacaoService>();
 builder.Services.AddScoped<IGeradorVouchers, GeradorVouchers>();
 builder.Services.AddScoped<IVoucherConsultaService, VoucherConsultaService>();
 builder.Services.AddScoped<IVoucherValidacaoService, VoucherValidacaoService>();
+builder.Services.AddScoped<IVoucherCancelamentoService, VoucherCancelamentoService>();
 builder.Services.AddSingleton<FilaGeracaoVoucher>();
 builder.Services.AddSingleton<IFilaGeracaoVoucher>(sp => sp.GetRequiredService<FilaGeracaoVoucher>());
 builder.Services.AddSingleton(builder.Configuration.GetSection(FilaVouchersOptions.Secao).Get<FilaVouchersOptions>() ?? new FilaVouchersOptions());
 builder.Services.AddSingleton<IProcessadorJobsVoucher, ProcessadorJobsVoucher>();
 builder.Services.AddHostedService<GeracaoVoucherWorker>();
+
+// Expiração automática de vouchers (B38)
+builder.Services.AddScoped<IVoucherStatusService, VoucherStatusService>();
+builder.Services.AddHostedService<ExpiracaoVoucherWorker>();
 
 var app = builder.Build();
 
