@@ -21,6 +21,8 @@ public static class SegurancaExtensions
     public const string PoliticaFrontend = "frontend";
     public const string PoliticaAutenticacao = "autenticacao";
     public const string PoliticaAplicacaoVendas = "aplicacao-vendas";
+    public const string PoliticaGeral = "geral";
+    public const string PoliticaCompra = "compra";
 
     private const int TamanhoMinimoChaveJwt = 32;
     private const string EsquemaAutenticacaoPadrao = "Rsiv";
@@ -54,7 +56,7 @@ public static class SegurancaExtensions
 
                 options.Events = TratamentoDeErrosExtensions.EventosJwtPadronizados();
 
-                // Lê o access token do cookie HttpOnly quando a requisição não traz o header Authorization.
+                // Le o access token do cookie HttpOnly quando a requisicao nao traz o header Authorization.
                 options.Events.OnMessageReceived = context =>
                 {
                     if (!context.Request.Headers.ContainsKey("Authorization") &&
@@ -64,7 +66,7 @@ public static class SegurancaExtensions
                     return Task.CompletedTask;
                 };
 
-                // Usuário desativado perde o acesso mesmo com token ainda não expirado.
+                // Usuario desativado perde o acesso mesmo com token ainda nao expirado.
                 options.Events.OnTokenValidated = async context =>
                 {
                     var sub = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -72,7 +74,7 @@ public static class SegurancaExtensions
 
                     if (!Guid.TryParse(sub, out var usuarioId))
                     {
-                        context.Fail("Token sem identificação do usuário.");
+                        context.Fail("Token sem identificacao do usuario.");
                         return;
                     }
 
@@ -84,7 +86,7 @@ public static class SegurancaExtensions
                         .FirstOrDefaultAsync();
 
                     if (ativo is false)
-                        context.Fail("Usuário desativado.");
+                        context.Fail("Usuario desativado.");
                 };
             })
             .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
@@ -125,31 +127,66 @@ public static class SegurancaExtensions
 
     public static IServiceCollection AddLimitacaoDeTentativas(this IServiceCollection services, IConfiguration config)
     {
-        var limite = int.Parse(config["RateLimit:TentativasPorMinuto"] ?? "5");
+        var limiteTentativas = int.Parse(config["RateLimit:TentativasPorMinuto"] ?? "5");
+        var limiteGeral = int.Parse(config["RateLimit:RequisicoesPorMinuto"] ?? "60");
+        var limiteCompra = int.Parse(config["RateLimit:ComprasPorMinuto"] ?? "200");
 
         services.AddRateLimiter(opcoes =>
         {
             opcoes.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
+            // Politica de autenticacao: por IP, janela apertada para evitar forca bruta.
             opcoes.AddPolicy(PoliticaAutenticacao, contexto =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
                     _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = limite,
+                        PermitLimit = limiteTentativas,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+
+            // Politica geral: por IP ou chave de API, 60 req/min.
+            opcoes.AddPolicy(PoliticaGeral, contexto =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ChaveParticao(contexto),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limiteGeral,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+
+            // Politica de compra: limite mais folgado para suportar picos na rota de transacoes.
+            opcoes.AddPolicy(PoliticaCompra, contexto =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    $"compra:{ChaveParticao(contexto)}",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limiteCompra,
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0
                     }));
 
             opcoes.OnRejected = async (contexto, cancelamento) =>
             {
+                if (contexto.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                    contexto.HttpContext.Response.Headers.RetryAfter =
+                        ((int)retryAfter.TotalSeconds + 1).ToString();
+
+                contexto.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
                 contexto.HttpContext.Response.ContentType = "application/json";
                 await contexto.HttpContext.Response.WriteAsJsonAsync(
-                    ErroResponse.Unico("MUITAS_TENTATIVAS", "Muitas tentativas de acesso. Aguarde um minuto e tente novamente."),
+                    ErroResponse.Unico("MUITAS_REQUISICOES", "Limite de requisicoes atingido. Consulte o cabecalho Retry-After."),
                     cancelamento);
             };
         });
 
         return services;
     }
+
+    private static string ChaveParticao(HttpContext contexto) =>
+        contexto.Request.Headers.TryGetValue(ApiKeyAuthenticationHandler.Cabecalho, out var chave) && !string.IsNullOrEmpty(chave)
+            ? $"apikey:{chave}"
+            : contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
 }

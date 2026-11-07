@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using RSIV.Api.Seguranca;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Campanhas.DTOs;
 using RSIV.Domain.Enums;
@@ -10,6 +12,7 @@ namespace RSIV.Api.Controllers;
 [ApiController]
 [Route("api/v1/campanhas")]
 [Authorize(Roles = "Gestor,Administrador")]
+[EnableRateLimiting(SegurancaExtensions.PoliticaGeral)]
 public class CampanhasController(ICampanhaService campanhaService, ICampanhaPublicacaoValidator publicacaoValidator) : ControllerBase
 {
     [HttpPost]
@@ -61,5 +64,5 @@ public class CampanhasController(ICampanhaService campanhaService, ICampanhaPubl
     }
 
     private static NaoEncontradoException CampanhaNaoEncontrada() =>
-        new("CAMPANHA_NAO_ENCONTRADA", "Campanha não encontrada.");
+        new("CAMPANHA_NAO_ENCONTRADA", "Campanha nao encontrada.");
 }
