@@ -64,3 +64,14 @@ public record VoucherDetalheResponse(
     DateTime? DataUtilizacao,
     CampanhaOrigemResponse Campanha,
     RestricoesVoucherResponse? Restricoes);
+
+public record VoucherCampanhaResponse(
+    Guid Id,
+    string Codigo,
+    string Status,
+    Guid ClienteId,
+    Guid CampanhaId,
+    string CampanhaNome,
+    DateTime DataGeracao,
+    DateTime? DataValidade,
+    DateTime? DataUtilizacao);
