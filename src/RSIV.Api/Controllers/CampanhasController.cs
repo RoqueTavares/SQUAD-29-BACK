@@ -1,5 +1,9 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using RSIV.Api.Seguranca;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Campanhas.DTOs;
 using RSIV.Domain.Enums;
@@ -10,10 +14,11 @@ namespace RSIV.Api.Controllers;
 [ApiController]
 [Route("api/v1/campanhas")]
 [Authorize(Roles = "Gestor,Administrador")]
+[EnableRateLimiting(SegurancaExtensions.PoliticaGeral)]
 public class CampanhasController(
     ICampanhaService campanhaService,
     ICampanhaPublicacaoValidator publicacaoValidator,
-    ICampanhaDesempenhoService desempenhoService) : ControllerBase
+    ICampanhaVouchersService vouchersService) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarCampanhaRequest request)
@@ -56,10 +61,23 @@ public class CampanhasController(
         return Ok(campanha);
     }
 
-    [HttpGet("{id:guid}/desempenho")]
-    [Authorize(Roles = nameof(PerfilUsuario.Administrador))]
-    public async Task<IActionResult> Desempenho(Guid id, CancellationToken ct = default)
-        => Ok(await desempenhoService.ObterDesempenhoAsync(id, ct));
+    // B36: lista vouchers da campanha. Administrador vê todos; Gestor só suas campanhas.
+    [HttpGet("{id:guid}/vouchers")]
+    [Authorize(Roles = "Administrador,Gestor")]
+    public async Task<IActionResult> ListarVouchers(
+        Guid id,
+        [FromQuery] string? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken ct = default)
+    {
+        var sub = User.FindFirstValue(ClaimTypes.NameIdentifier)
+               ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        Guid.TryParse(sub, out var gestorId);
+        var isAdmin = User.IsInRole(nameof(PerfilUsuario.Administrador));
+        return Ok(await vouchersService.ListarVouchersDaCampanhaAsync(
+            id, gestorId == Guid.Empty ? null : gestorId, isAdmin, status, page, pageSize, ct));
+    }
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id)
@@ -69,5 +87,5 @@ public class CampanhasController(
     }
 
     private static NaoEncontradoException CampanhaNaoEncontrada() =>
-        new("CAMPANHA_NAO_ENCONTRADA", "Campanha não encontrada.");
+        new("CAMPANHA_NAO_ENCONTRADA", "Campanha nao encontrada.");
 }
