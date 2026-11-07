@@ -13,6 +13,7 @@ using RSIV.Application.Vendas;
 using RSIV.Application.Vouchers;
 using RSIV.Application.TiposBeneficio;
 using RSIV.Application.TiposRegra;
+using RSIV.Application.Logs;
 using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
 using RSIV.Infrastructure.Seed;
@@ -67,6 +68,10 @@ builder.Services.AddSingleton<IFilaGeracaoVoucher>(sp => sp.GetRequiredService<F
 builder.Services.AddSingleton(builder.Configuration.GetSection(FilaVouchersOptions.Secao).Get<FilaVouchersOptions>() ?? new FilaVouchersOptions());
 builder.Services.AddSingleton<IProcessadorJobsVoucher, ProcessadorJobsVoucher>();
 builder.Services.AddHostedService<GeracaoVoucherWorker>();
+
+// Expiração automática de vouchers (B38)
+builder.Services.AddScoped<IVoucherStatusService, VoucherStatusService>();
+builder.Services.AddHostedService<ExpiracaoVoucherWorker>();
 
 var app = builder.Build();
 
