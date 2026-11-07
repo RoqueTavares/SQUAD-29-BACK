@@ -39,6 +39,7 @@ builder.Services.AddLimitacaoDeTentativas(builder.Configuration);
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICampanhaService, CampanhaService>();
+builder.Services.AddScoped<ICampanhaDesempenhoService, CampanhaDesempenhoService>();
 builder.Services.AddScoped<ICampanhaRegraService, CampanhaRegraService>();
 builder.Services.AddScoped<IAvaliadorRegra, AvaliadorValorMinimo>();
 builder.Services.AddScoped<IAvaliadorRegra, AvaliadorItemEspecifico>();
