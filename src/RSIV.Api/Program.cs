@@ -54,6 +54,7 @@ builder.Services.AddScoped<ITipoRegraService, TipoRegraService>();
 builder.Services.AddScoped<ICampoParametroService, CampoParametroService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IGrupoLojasService, GrupoLojasService>();
+builder.Services.AddScoped<ICampanhaVouchersService, CampanhaVouchersService>();
 
 // Vendas e vouchers (B26-B31)
 builder.Services.AddScoped<ValidadorRestricoes>();
