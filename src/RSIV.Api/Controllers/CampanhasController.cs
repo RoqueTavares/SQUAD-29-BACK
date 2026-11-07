@@ -87,5 +87,5 @@ public class CampanhasController(
     }
 
     private static NaoEncontradoException CampanhaNaoEncontrada() =>
-        new("CAMPANHA_NAO_ENCONTRADA", "Campanha não encontrada.");
+        new("CAMPANHA_NAO_ENCONTRADA", "Campanha nao encontrada.");
 }

@@ -71,6 +71,9 @@ builder.Services.AddSingleton(builder.Configuration.GetSection(FilaVouchersOptio
 builder.Services.AddSingleton<IProcessadorJobsVoucher, ProcessadorJobsVoucher>();
 builder.Services.AddHostedService<GeracaoVoucherWorker>();
 
+// Expiração automática de vouchers (B38)
+builder.Services.AddScoped<IVoucherStatusService, VoucherStatusService>();
+builder.Services.AddHostedService<ExpiracaoVoucherWorker>();
 // Log de operacoes
 builder.Services.AddScoped<ILogOperacaoService, LogOperacaoService>();
 builder.Services.AddScoped<ILogConsultaService, LogOperacaoService>();
