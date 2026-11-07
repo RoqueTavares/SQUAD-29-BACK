@@ -24,6 +24,8 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
 - O sistema de vendas é uma aplicação cliente e usa o header `X-Api-Key`. A chave é
   armazenada apenas como hash SHA-256 na tabela `Chave_Api` e autentica com o papel
   `Aplicacao`.
+- As rotas de compra e de validação de voucher aceitam JWT com os papéis
+  `Administrador`/`Gestor` e a chave de API com o papel `Aplicacao`.
 - A rota de validação de voucher aceita JWT com os papéis `Administrador`/`Gestor` e a
   chave de API com o papel `Aplicacao`.
 - A chave em texto puro nunca deve ser registrada em log; os logs identificam a chave
@@ -132,6 +134,10 @@ mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
 
 ## 6. Vendas e vouchers (B26–B32)
 
+- **Registro da compra (B26)**: `POST /api/v1/transacoes` recebe `venda_id` (UUID externo),
+  `valor_total`, itens, cliente, loja, canal e voucher opcional. `venda_id` é único; reenvio
+  retorna a transação existente sem duplicar. `GET /api/v1/transacoes/{id}` devolve a compra
+  processada. As rotas aceitam JWT de `Administrador`/`Gestor` e chave de API com papel `Aplicacao`.
 - **Status do voucher** (`Voucher.status`): `Disponível`, `Utilizado`, `Expirado`, `Cancelado`
   (`StatusVoucher`). `Expirado` é **derivado na consulta**: voucher `Disponível` com `data_validade`
   vencida é exibido como `Expirado`, sem job que atualize a linha.
