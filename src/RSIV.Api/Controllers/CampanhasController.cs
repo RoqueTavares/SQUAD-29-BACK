@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -13,7 +15,10 @@ namespace RSIV.Api.Controllers;
 [Route("api/v1/campanhas")]
 [Authorize(Roles = "Gestor,Administrador")]
 [EnableRateLimiting(SegurancaExtensions.PoliticaGeral)]
-public class CampanhasController(ICampanhaService campanhaService, ICampanhaPublicacaoValidator publicacaoValidator) : ControllerBase
+public class CampanhasController(
+    ICampanhaService campanhaService,
+    ICampanhaPublicacaoValidator publicacaoValidator,
+    ICampanhaVouchersService vouchersService) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarCampanhaRequest request)
@@ -54,6 +59,24 @@ public class CampanhasController(ICampanhaService campanhaService, ICampanhaPubl
     {
         var campanha = await campanhaService.AtualizarAsync(id, request) ?? throw CampanhaNaoEncontrada();
         return Ok(campanha);
+    }
+
+    // B36: lista vouchers da campanha. Administrador vê todos; Gestor só suas campanhas.
+    [HttpGet("{id:guid}/vouchers")]
+    [Authorize(Roles = "Administrador,Gestor")]
+    public async Task<IActionResult> ListarVouchers(
+        Guid id,
+        [FromQuery] string? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken ct = default)
+    {
+        var sub = User.FindFirstValue(ClaimTypes.NameIdentifier)
+               ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        Guid.TryParse(sub, out var gestorId);
+        var isAdmin = User.IsInRole(nameof(PerfilUsuario.Administrador));
+        return Ok(await vouchersService.ListarVouchersDaCampanhaAsync(
+            id, gestorId == Guid.Empty ? null : gestorId, isAdmin, status, page, pageSize, ct));
     }
 
     [HttpDelete("{id:guid}")]
