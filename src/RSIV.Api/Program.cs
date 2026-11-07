@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 using RSIV.Api.Errors;
 using RSIV.Api.Seguranca;
@@ -13,6 +13,7 @@ using RSIV.Application.Vendas;
 using RSIV.Application.Vouchers;
 using RSIV.Application.TiposBeneficio;
 using RSIV.Application.TiposRegra;
+using RSIV.Application.Logs;
 using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
 using RSIV.Infrastructure.Seed;
@@ -68,6 +69,14 @@ builder.Services.AddSingleton(builder.Configuration.GetSection(FilaVouchersOptio
 builder.Services.AddSingleton<IProcessadorJobsVoucher, ProcessadorJobsVoucher>();
 builder.Services.AddHostedService<GeracaoVoucherWorker>();
 
+// Expiração automática de vouchers (B38)
+builder.Services.AddScoped<IVoucherStatusService, VoucherStatusService>();
+builder.Services.AddHostedService<ExpiracaoVoucherWorker>();
+
+// Log de operaÃ§Ãµes
+builder.Services.AddScoped<ILogOperacaoService, LogOperacaoService>();
+builder.Services.AddScoped<ILogConsultaService, LogOperacaoService>();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -107,3 +116,4 @@ app.UseAuthorization();
 
 app.MapControllers();
 await app.RunAsync();
+
