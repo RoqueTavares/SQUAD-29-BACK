@@ -10,7 +10,10 @@ namespace RSIV.Api.Controllers;
 [ApiController]
 [Route("api/v1/campanhas")]
 [Authorize(Roles = "Gestor,Administrador")]
-public class CampanhasController(ICampanhaService campanhaService, ICampanhaPublicacaoValidator publicacaoValidator) : ControllerBase
+public class CampanhasController(
+    ICampanhaService campanhaService,
+    ICampanhaPublicacaoValidator publicacaoValidator,
+    ICampanhaDesempenhoService desempenhoService) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarCampanhaRequest request)
@@ -52,6 +55,11 @@ public class CampanhasController(ICampanhaService campanhaService, ICampanhaPubl
         var campanha = await campanhaService.AtualizarAsync(id, request) ?? throw CampanhaNaoEncontrada();
         return Ok(campanha);
     }
+
+    [HttpGet("{id:guid}/desempenho")]
+    [Authorize(Roles = nameof(PerfilUsuario.Administrador))]
+    public async Task<IActionResult> Desempenho(Guid id, CancellationToken ct = default)
+        => Ok(await desempenhoService.ObterDesempenhoAsync(id, ct));
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id)
