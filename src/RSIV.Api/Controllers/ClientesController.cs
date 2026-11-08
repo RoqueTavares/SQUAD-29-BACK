@@ -6,7 +6,7 @@ using RSIV.Application.Clientes.DTOs;
 namespace RSIV.Api.Controllers;
 
 [ApiController]
-[Route("clientes")]
+[Route("api/v1/clientes")]
 [Authorize(Roles = "Administrador,Gestor")]
 public class ClientesController(IClienteService clienteService) : ControllerBase
 {

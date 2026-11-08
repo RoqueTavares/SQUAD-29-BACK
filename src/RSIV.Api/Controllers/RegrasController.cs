@@ -6,7 +6,7 @@ using RSIV.Application.Campanhas.DTOs;
 namespace RSIV.Api.Controllers;
 
 [ApiController]
-[Route("campanhas/{campanhaId:guid}/regras")]
+[Route("api/v1/campanhas/{campanhaId:guid}/regras")]
 [Authorize]
 public class RegrasController(ICampanhaRegraService regraService) : ControllerBase
 {

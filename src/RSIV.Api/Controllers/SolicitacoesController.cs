@@ -8,7 +8,7 @@ using RSIV.Domain.Exceptions;
 namespace RSIV.Api.Controllers;
 
 [ApiController]
-[Route("solicitacoes")]
+[Route("api/v1/solicitacoes")]
 [Authorize(Roles = "Gestor,GESTOR,Administrador,ADMINISTRADOR")]
 public class SolicitacoesController(
     ISolicitacaoConsultaService consulta,
