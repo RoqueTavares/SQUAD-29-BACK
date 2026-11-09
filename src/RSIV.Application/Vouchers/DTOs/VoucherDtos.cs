@@ -65,6 +65,16 @@ public record VoucherDetalheResponse(
     CampanhaOrigemResponse Campanha,
     RestricoesVoucherResponse? Restricoes);
 
+// Uma mudança de status do voucher (geração, resgate, expiração, cancelamento), da mais antiga para a mais recente.
+public record VoucherHistoricoResponse(
+    Guid Id,
+    string? StatusAnterior,
+    string StatusNovo,
+    DateTime DataAlteracao,
+    Guid? UsuarioId,
+    string? UsuarioNome,
+    string? Observacao);
+
 public record VoucherCampanhaResponse(
     Guid Id,
     string Codigo,

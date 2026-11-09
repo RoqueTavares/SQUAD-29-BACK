@@ -13,12 +13,7 @@ namespace RSIV.Tests.PontaAPonta;
 // da execução fica registrado em docs/testes/Q12-PONTA-A-PONTA.md.
 public class FluxoPontaAPontaTests(ApiFactory factory, ITestOutputHelper saida) : IClassFixture<ApiFactory>
 {
-    private const string Bloqueio =
-        "Bloqueado — ver docs/testes/Q12-PONTA-A-PONTA.md: criar a campanha não gera Solicitação de " +
-        "Publicação (o Gestor não tem o que aprovar) e não existem GET /api/v1/campanhas/{id}/desempenho " +
-        "nem GET /api/v1/logs-operacoes. Remover o Skip quando o backend tiver os três.";
-
-    [Fact(Skip = Bloqueio)]
+    [Fact]
     public async Task Admin_solicita_gestor_aprova_cliente_compra_voucher_gerado_e_usado_admin_ve_desempenho_e_historico()
     {
         var admin = factory.CriarClienteAutenticado("Administrador");
@@ -32,7 +27,7 @@ public class FluxoPontaAPontaTests(ApiFactory factory, ITestOutputHelper saida) 
         var grupoId = await CriarAsync(admin, "/api/v1/grupos-lojas", new { nome = "Grupo Q12" });
         var lojaId = await CriarAsync(admin, "/api/v1/lojas", new { grupoId, nome = "Loja Q12", status = "Ativo" });
         var canalId = await CriarAsync(admin, "/api/v1/canais", new { nome = "App Q12", status = "Ativo" });
-        var clienteId = await CriarAsync(admin, "/clientes", new { cpf = "52998224725", nome = "Cliente Q12" });
+        var clienteId = await CriarAsync(admin, "/api/v1/clientes", new { cpf = "52998224725", nome = "Cliente Q12" });
 
         Passo("1. Administrador cria a campanha (10% acima de R$ 100) e pede a publicação");
         var campanhaId = await CriarAsync(admin, "/api/v1/campanhas", new
@@ -46,7 +41,7 @@ public class FluxoPontaAPontaTests(ApiFactory factory, ITestOutputHelper saida) 
             canalIds = new[] { canalId },
             valorBeneficio = 10m
         });
-        await CriarAsync(admin, $"/campanhas/{campanhaId}/regras", new { tipo = "VALOR_MINIMO", valor = 100m });
+        await CriarAsync(admin, $"/api/v1/campanhas/{campanhaId}/regras", new { tipo = "VALOR_MINIMO", valor = 100m });
         await EnviarAsync(admin.PostAsJsonAsync($"/api/v1/campanhas/{campanhaId}/restricoes", new
         {
             valorMinimo = 100m,
@@ -59,11 +54,11 @@ public class FluxoPontaAPontaTests(ApiFactory factory, ITestOutputHelper saida) 
         Assert.Equal(0, pendencias.GetArrayLength());
 
         Passo("2. Gestor encontra a solicitação na fila e aprova");
-        var fila = Itens(await LerAsync(gestor, "/solicitacoes?pageSize=100"));
+        var fila = Itens(await LerAsync(gestor, "/api/v1/solicitacoes?pageSize=100"));
         var solicitacao = fila.FirstOrDefault(s => s.GetProperty("campanhaId").GetGuid() == campanhaId);
         Assert.True(solicitacao.ValueKind == JsonValueKind.Object,
             "A campanha criada pelo Administrador não aparece na fila do Gestor (nenhuma Solicitação de Publicação foi criada).");
-        await EnviarAsync(gestor.PatchAsync($"/solicitacoes/{solicitacao.GetProperty("id").GetGuid()}/aprovar", null));
+        await EnviarAsync(gestor.PatchAsync($"/api/v1/solicitacoes/{solicitacao.GetProperty("id").GetGuid()}/aprovar", null));
         var campanha = await LerAsync(admin, $"/api/v1/campanhas/{campanhaId}");
         Assert.Equal("Ativa", campanha.GetProperty("situacao").GetString());
 
@@ -86,18 +81,18 @@ public class FluxoPontaAPontaTests(ApiFactory factory, ITestOutputHelper saida) 
 
         Passo("6a. Administrador vê o desempenho da campanha");
         var desempenho = await LerAsync(admin, $"/api/v1/campanhas/{campanhaId}/desempenho");
-        Assert.Equal(1, Numero(desempenho, "vouchersGerados", "vouchers_gerados"));
-        Assert.Equal(1, Numero(desempenho, "vouchersUtilizados", "vouchers_utilizados"));
+        Assert.Equal(1, Numero(desempenho, "gerados", "vouchersGerados"));
+        Assert.Equal(1, Numero(desempenho, "utilizados", "vouchersUtilizados"));
         Assert.Equal(1, Numero(desempenho, "clientesContemplados", "clientes_contemplados"));
 
         Passo("6b. Administrador vê o histórico de operações, em ordem e com responsável");
-        var historico = Itens(await LerAsync(admin, "/api/v1/logs-operacoes"));
+        var historico = Itens(await LerAsync(admin, "/api/v1/logs?pageSize=100"));
         Assert.Contains(historico, h => Texto(h, "entidadeId", "entidade_id") == campanhaId.ToString());
         Assert.Contains(historico, h => Texto(h, "entidadeId", "entidade_id") == voucher.GetProperty("id").GetGuid().ToString());
         Assert.All(historico, h => Assert.False(string.IsNullOrWhiteSpace(Texto(h, "operacao"))));
         var datas = historico.Select(h => DateTime.Parse(Texto(h, "dataOperacao", "data_operacao")!)).ToList();
         Assert.Equal(datas.OrderByDescending(d => d), datas);
-        Assert.Equal(HttpStatusCode.Forbidden, (await gestor.GetAsync("/api/v1/logs-operacoes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gestor.GetAsync("/api/v1/logs")).StatusCode);
     }
 
     // ---- passo a passo e chamadas HTTP ----

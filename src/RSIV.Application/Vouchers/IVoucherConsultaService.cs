@@ -10,4 +10,7 @@ public interface IVoucherConsultaService
         Guid clienteId, string? status, int page, int pageSize, CancellationToken ct = default);
 
     Task<VoucherDetalheResponse> ObterPorCodigoAsync(string codigo, CancellationToken ct = default);
+
+    // Histórico de mudanças de status do voucher (tabela Voucher_Historico), em ordem cronológica.
+    Task<IReadOnlyList<VoucherHistoricoResponse>> ObterHistoricoAsync(string codigo, CancellationToken ct = default);
 }

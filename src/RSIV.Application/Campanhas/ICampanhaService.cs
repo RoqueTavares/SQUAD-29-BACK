@@ -14,6 +14,9 @@ public interface ICampanhaService
     // Aprovada/Ativa → Inativa. Vouchers já emitidos seguem as regras atuais de validade; nenhum novo é gerado.
     Task<CampanhaResponse?> InativarAsync(Guid id);
 
+    // Inativa → Aprovada (a situação Agendada/Ativa continua derivada das datas). Só enquanto o período não terminou.
+    Task<CampanhaResponse?> ReativarAsync(Guid id);
+
     // Rejeitada → Aguardando análise, com nova Solicitacao_Publicacao. Revalida as pendências de publicação.
     Task<CampanhaResponse?> ReenviarAsync(Guid id, Guid solicitanteId);
 }

@@ -46,6 +46,16 @@ public class VoucherResgateService(AppDbContext db) : IVoucherResgateService
             DataAlteracao = agora,
             Observacao = transacaoId is { } id ? $"Resgatado na transação {id}." : "Resgatado."
         });
+        db.LogsOperacao.Add(new RSIV.Domain.Comum.LogOperacao
+        {
+            Id = Guid.NewGuid(),
+            Operacao = RSIV.Domain.Comum.OperacaoLog.VoucherUtilizado,
+            Entidade = "Voucher",
+            EntidadeId = voucherId,
+            UsuarioId = usuarioId,
+            DataOperacao = agora,
+            Detalhes = transacaoId is { } t ? $"Transação {t}." : null
+        });
         await db.SaveChangesAsync(ct);
 
         if (transacao is not null)

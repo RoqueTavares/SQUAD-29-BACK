@@ -102,6 +102,31 @@ public class VoucherConsultaService(AppDbContext db) : IVoucherConsultaService
                     campanha.Canais.Select(c => c.CanalId).ToList()));
     }
 
+    public async Task<IReadOnlyList<VoucherHistoricoResponse>> ObterHistoricoAsync(string codigo, CancellationToken ct = default)
+    {
+        var codigoNormalizado = codigo.Trim();
+        var voucherId = await db.Vouchers
+            .AsNoTracking()
+            .Where(v => v.Codigo == codigoNormalizado)
+            .Select(v => (Guid?)v.Id)
+            .FirstOrDefaultAsync(ct)
+            ?? throw new NaoEncontradoException("VOUCHER_NAO_ENCONTRADO", "Voucher não encontrado.");
+
+        return await db.VouchersHistorico
+            .AsNoTracking()
+            .Where(h => h.VoucherId == voucherId)
+            .OrderBy(h => h.DataAlteracao)
+            .Select(h => new VoucherHistoricoResponse(
+                h.Id,
+                h.StatusAnterior,
+                h.StatusNovo,
+                h.DataAlteracao,
+                h.UsuarioId,
+                h.Usuario != null ? h.Usuario.Nome : null,
+                h.Observacao))
+            .ToListAsync(ct);
+    }
+
     // Mesma regra de StatusVoucher.Derivar, traduzida para SQL pelo EF.
     private static Expression<Func<Voucher, bool>> PredicadoStatus(string status, DateTime agora) => status switch
     {

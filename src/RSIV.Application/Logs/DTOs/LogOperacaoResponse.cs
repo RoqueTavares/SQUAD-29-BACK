@@ -6,6 +6,7 @@ public record LogOperacaoResponse(
     string Entidade,
     Guid? EntidadeId,
     Guid? UsuarioId,
+    string? UsuarioNome,
     DateTime DataOperacao,
     string? Detalhes);
 
