@@ -23,7 +23,7 @@ public class LojasController(ILojaService lojaService) : ControllerBase
     }
 
     [HttpGet]
-    [RequerPermissao(Permissoes.LojasGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
+    [RequerPermissao(Permissoes.LojasGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer, Permissoes.VendasRegistrar)]
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
@@ -33,7 +33,7 @@ public class LojasController(ILojaService lojaService) : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [RequerPermissao(Permissoes.LojasGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
+    [RequerPermissao(Permissoes.LojasGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer, Permissoes.VendasRegistrar)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var loja = await lojaService.ObterPorIdAsync(id);

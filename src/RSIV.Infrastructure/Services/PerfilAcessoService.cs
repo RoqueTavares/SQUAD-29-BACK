@@ -14,10 +14,10 @@ namespace RSIV.Infrastructure.Services;
 public class PerfilAcessoService(AppDbContext db, ILogOperacaoService log) : IPerfilAcessoService
 {
     private const string EntidadeLog = "PerfilAcesso";
-    private static readonly string[] NomesReservados = ["Administrador", "Gestor", "Personalizado", "Aplicacao"];
+    private static readonly string[] NomesReservados = ["Administrador", "Gestor", "Personalizado", "Aplicacao", "Cliente"];
 
     public IReadOnlyList<PermissaoResponse> ListarPermissoes() =>
-        Permissoes.Catalogo.Select(p => new PermissaoResponse(p.Codigo, p.Grupo, p.Descricao)).ToList();
+        Permissoes.Catalogo.Where(p => Permissoes.Todas.Contains(p.Codigo)).Select(p => new PermissaoResponse(p.Codigo, p.Grupo, p.Descricao)).ToList();
 
     public async Task<IReadOnlyList<PerfilAcessoResponse>> ListarAsync()
     {
@@ -35,7 +35,10 @@ public class PerfilAcessoService(AppDbContext db, ILogOperacaoService log) : IPe
                 contagens.Where(c => c.Perfil == nameof(PerfilUsuario.Administrador)).Sum(c => c.Total), null),
             new(null, nameof(PerfilUsuario.Gestor), "Gerencia campanhas, aprovações e vouchers. Não pode ser alterado.", true,
                 Permissoes.Efetivas(nameof(PerfilUsuario.Gestor), null),
-                contagens.Where(c => c.Perfil == nameof(PerfilUsuario.Gestor)).Sum(c => c.Total), null)
+                contagens.Where(c => c.Perfil == nameof(PerfilUsuario.Gestor)).Sum(c => c.Total), null),
+            new(null, nameof(PerfilUsuario.Cliente), "Portal do cliente: consulta apenas os próprios vouchers. Não pode ser alterado.", true,
+                Permissoes.Efetivas(nameof(PerfilUsuario.Cliente), null),
+                contagens.Where(c => c.Perfil == nameof(PerfilUsuario.Cliente)).Sum(c => c.Total), null)
         };
 
         resposta.AddRange(personalizados.Select(p =>
@@ -126,6 +129,7 @@ public class PerfilAcessoService(AppDbContext db, ILogOperacaoService log) : IPe
         if (lista.Count == 0)
             throw new ValidacaoException("CAMPO_INVALIDO", "Selecione ao menos uma permissão.", "permissoes");
 
+        // Todas exclui meus_vouchers.ver, exclusiva do perfil de sistema Cliente.
         var desconhecidas = lista.Where(p => !Permissoes.Todas.Contains(p)).ToList();
         if (desconhecidas.Count > 0)
             throw new ValidacaoException("PERMISSAO_INVALIDA",

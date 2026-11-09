@@ -101,10 +101,12 @@ public static class SegurancaExtensions
 
                     if (context.Principal?.Identity is ClaimsIdentity identidade)
                     {
-                        foreach (var antiga in identidade.FindAll(c => c.Type == ClaimTypes.Role || c.Type == Permissoes.TipoClaim).ToList())
+                        foreach (var antiga in identidade.FindAll(c => c.Type == ClaimTypes.Role || c.Type == Permissoes.TipoClaim || c.Type == Permissoes.ClienteIdClaim).ToList())
                             identidade.RemoveClaim(antiga);
 
                         identidade.AddClaim(new Claim(ClaimTypes.Role, usuario.Perfil));
+                        if (usuario.ClienteId is { } clienteId)
+                            identidade.AddClaim(new Claim(Permissoes.ClienteIdClaim, clienteId.ToString()));
                         foreach (var permissao in usuario.PermissoesEfetivas())
                             identidade.AddClaim(new Claim(Permissoes.TipoClaim, permissao));
                     }

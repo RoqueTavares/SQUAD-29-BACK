@@ -46,8 +46,19 @@ public class ApiFactory : WebApplicationFactory<Program>
         return client;
     }
 
+    // Usuario do portal do cliente (perfil Cliente) vinculado a um cadastro de cliente existente.
+    public HttpClient CriarClientePortal(Guid clienteId)
+    {
+        var client = CreateClient();
+        var id = Guid.NewGuid();
+        GarantirUsuario("Cliente", id, clienteId);
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", GerarToken("Cliente", id));
+        return client;
+    }
+
     // A API revalida o usuario no banco a cada requisicao; o token de teste precisa de um usuario real.
-    private void GarantirUsuario(string perfil, Guid id)
+    private void GarantirUsuario(string perfil, Guid id, Guid? clienteId = null)
     {
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -60,6 +71,7 @@ public class ApiFactory : WebApplicationFactory<Program>
             Email = $"{id}@teste.local",
             SenhaHash = "x",
             Perfil = perfil,
+            ClienteId = clienteId,
             Ativo = true,
             CreatedAt = DateTime.UtcNow
         });

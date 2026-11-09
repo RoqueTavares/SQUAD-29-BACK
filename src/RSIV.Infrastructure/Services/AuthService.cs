@@ -110,6 +110,8 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
             new(ClaimTypes.Role, usuario.Perfil),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+        if (usuario.ClienteId is { } clienteId)
+            claims.Add(new Claim(Permissoes.ClienteIdClaim, clienteId.ToString()));
         claims.AddRange(usuario.PermissoesEfetivas().Select(p => new Claim(Permissoes.TipoClaim, p)));
 
         var token = new JwtSecurityToken(
@@ -144,7 +146,7 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     private static UsuarioAutenticado ParaUsuario(Usuario usuario) =>
-        new(usuario.Id, usuario.Nome, usuario.Email, usuario.Perfil, usuario.PermissoesEfetivas(), usuario.PerfilAcesso?.Nome);
+        new(usuario.Id, usuario.Nome, usuario.Email, usuario.Perfil, usuario.PermissoesEfetivas(), usuario.PerfilAcesso?.Nome, usuario.ClienteId);
 
     private static NaoAutenticadoException SessaoInvalida() =>
         new("SESSAO_INVALIDA", "Sessão inválida ou expirada.");

@@ -8,6 +8,7 @@ public record PermissaoInfo(string Codigo, string Grupo, string Descricao);
 public static class Permissoes
 {
     public const string TipoClaim = "permissao";
+    public const string ClienteIdClaim = "cliente_id";
 
     public const string CampanhasVer = "campanhas.ver";
     public const string CampanhasCriar = "campanhas.criar";
@@ -25,6 +26,7 @@ public static class Permissoes
     public const string TiposGerenciar = "tipos.gerenciar";
     public const string LogsVer = "logs.ver";
     public const string UsuariosGerenciar = "usuarios.gerenciar";
+    public const string MeusVouchersVer = "meus_vouchers.ver";
 
     public static readonly IReadOnlyList<PermissaoInfo> Catalogo =
     [
@@ -43,11 +45,18 @@ public static class Permissoes
         new(CanaisGerenciar, "Cadastros", "Gerenciar canais"),
         new(TiposGerenciar, "Cadastros", "Gerenciar tipos de benefício, tipos de regra e campos"),
         new(LogsVer, "Auditoria", "Consultar o log de operações"),
-        new(UsuariosGerenciar, "Configurações", "Gerenciar usuários e perfis de acesso")
+        new(UsuariosGerenciar, "Configurações", "Gerenciar usuários e perfis de acesso"),
+        new(MeusVouchersVer, "Portal do cliente", "Consultar os próprios vouchers (perfil Cliente)")
     ];
 
-    public static readonly IReadOnlySet<string> Todas =
+    // Todos os códigos válidos em [RequerPermissao], inclusive os exclusivos do perfil Cliente.
+    public static readonly IReadOnlySet<string> Conhecidas =
         Catalogo.Select(p => p.Codigo).ToHashSet(StringComparer.Ordinal);
+
+    // Permissões administrativas: o que o Administrador tem e o que perfis personalizados podem conter.
+    // meus_vouchers.ver fica de fora de propósito: pertence só ao perfil de sistema Cliente.
+    public static readonly IReadOnlySet<string> Todas =
+        Catalogo.Where(p => p.Codigo != MeusVouchersVer).Select(p => p.Codigo).ToHashSet(StringComparer.Ordinal);
 
     public static readonly IReadOnlySet<string> PadraoGestor = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -60,10 +69,17 @@ public static class Permissoes
         VendasRegistrar, VouchersValidar
     };
 
+    // Perfil de sistema do portal do cliente: acesso exclusivo aos próprios vouchers.
+    public static readonly IReadOnlySet<string> PadraoCliente = new HashSet<string>(StringComparer.Ordinal)
+    {
+        MeusVouchersVer
+    };
+
     public static IReadOnlySet<string> PorPapel(string? papel) => papel switch
     {
         nameof(PerfilUsuario.Administrador) => Todas,
         nameof(PerfilUsuario.Gestor) => PadraoGestor,
+        nameof(PerfilUsuario.Cliente) => PadraoCliente,
         Perfis.Aplicacao => PadraoAplicacao,
         _ => new HashSet<string>()
     };

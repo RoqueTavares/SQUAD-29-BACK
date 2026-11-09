@@ -10,8 +10,9 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
     {
         builder.ToTable("Usuario", t =>
         {
-            t.HasCheckConstraint("ck_usuario_perfil", "perfil IN ('Administrador', 'Gestor', 'Personalizado')");
+            t.HasCheckConstraint("ck_usuario_perfil", "perfil IN ('Administrador', 'Gestor', 'Personalizado', 'Cliente')");
             t.HasCheckConstraint("ck_usuario_perfil_acesso", "(perfil = 'Personalizado') = (perfil_acesso_id IS NOT NULL)");
+            t.HasCheckConstraint("ck_usuario_cliente", "(perfil = 'Cliente') = (cliente_id IS NOT NULL)");
         });
 
         builder.HasKey(x => x.Id).HasName("pk_usuario");
@@ -24,6 +25,7 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.Property(x => x.Ativo).HasColumnName("ativo").HasDefaultValue(true);
         builder.Property(x => x.GrupoId).HasColumnName("grupo_id").HasColumnType("uuid");
         builder.Property(x => x.PerfilAcessoId).HasColumnName("perfil_acesso_id").HasColumnType("uuid");
+        builder.Property(x => x.ClienteId).HasColumnName("cliente_id").HasColumnType("uuid");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");
 
@@ -31,6 +33,14 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.HasIndex(x => x.GrupoId).HasDatabaseName("ix_usuario_grupo_id");
 
         builder.HasIndex(x => x.PerfilAcessoId).HasDatabaseName("ix_usuario_perfil_acesso_id");
+
+        builder.HasIndex(x => x.ClienteId).IsUnique().HasFilter("cliente_id IS NOT NULL").HasDatabaseName("ux_usuario_cliente_id");
+
+        builder.HasOne(x => x.Cliente)
+            .WithOne(x => x.Usuario)
+            .HasForeignKey<Usuario>(x => x.ClienteId)
+            .HasConstraintName("fk_usuario_cliente_cliente_id")
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.PerfilAcesso)
             .WithMany(x => x.Usuarios)

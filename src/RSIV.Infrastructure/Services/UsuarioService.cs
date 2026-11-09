@@ -25,6 +25,7 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
             ?? throw new ValidacaoException("CAMPO_INVALIDO", "O perfil é obrigatório (Administrador, Gestor ou Personalizado).", "perfil");
         var perfilAcesso = await ResolverAcessoAsync(perfil, request.PerfilAcessoId, ator);
         await GarantirGrupoAsync(request.GrupoId);
+        var clienteId = await ResolverClienteAsync(perfil, request.ClienteId, request.GrupoId);
 
         var agora = DateTime.UtcNow;
         var usuario = new Usuario
@@ -37,6 +38,7 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
             PerfilAcessoId = perfilAcesso?.Id,
             PerfilAcesso = perfilAcesso,
             GrupoId = request.GrupoId,
+            ClienteId = clienteId,
             CreatedAt = agora,
             UpdatedAt = agora
         };
@@ -84,6 +86,16 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
         var proprio = usuario.Id == ator.Id;
         if (!proprio) GarantirNivel(usuario, ator);
 
+        // O perfil Cliente é definido na criação (vínculo com o cadastro do cliente) e não troca depois.
+        var ehCliente = usuario.Perfil == nameof(PerfilUsuario.Cliente);
+        if (ehCliente && ((request.Perfil is not null && request.Perfil != PerfilUsuario.Cliente)
+                          || request.PerfilAcessoId is not null || request.GrupoId is not null))
+            throw new ValidacaoException("PERFIL_CLIENTE_IMUTAVEL",
+                "O perfil, o perfil de acesso e o grupo de um usuário Cliente não podem ser alterados.", "perfil");
+        if (!ehCliente && request.Perfil == PerfilUsuario.Cliente)
+            throw new ValidacaoException("PERFIL_CLIENTE_SOMENTE_NA_CRIACAO",
+                "O perfil Cliente só pode ser definido ao criar o usuário, vinculando-o a um cliente.", "perfil");
+
         var mudaAcesso = (request.Perfil is not null && request.Perfil.Value.ToString() != usuario.Perfil)
             || (request.PerfilAcessoId is not null && request.PerfilAcessoId != usuario.PerfilAcessoId)
             || (request.GrupoId is not null && request.GrupoId != usuario.GrupoId)
@@ -94,7 +106,7 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
 
         var desativando = request.Ativo is false && usuario.Ativo;
         var novoPerfil = request.Perfil ?? Enum.Parse<PerfilUsuario>(usuario.Perfil);
-        var perfilMudou = request.Perfil is not null || request.PerfilAcessoId is not null;
+        var perfilMudou = !ehCliente && (request.Perfil is not null || request.PerfilAcessoId is not null);
 
         var novoPerfilAcesso = usuario.PerfilAcesso;
         if (perfilMudou)
@@ -178,6 +190,15 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
     // Valida o perfil pedido e impede conceder acesso que o próprio ator não possui.
     private async Task<PerfilAcesso?> ResolverAcessoAsync(PerfilUsuario perfil, Guid? perfilAcessoId, AtorUsuario ator)
     {
+        if (perfil == PerfilUsuario.Cliente)
+        {
+            // Perfil de menor privilégio (só os próprios vouchers): qualquer um com usuarios.gerenciar pode conceder.
+            if (perfilAcessoId is not null)
+                throw new ValidacaoException("CAMPO_INVALIDO",
+                    "O perfil de acesso só pode ser informado para o perfil Personalizado.", "perfilAcessoId");
+            return null;
+        }
+
         if (perfil != PerfilUsuario.Personalizado)
         {
             if (perfilAcessoId is not null)
@@ -207,6 +228,7 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
     // Quem não tem todas as permissões do alvo (ex.: não-admin editando um administrador) não pode alterá-lo.
     private static void GarantirNivel(Usuario alvo, AtorUsuario ator)
     {
+        if (alvo.Perfil == nameof(PerfilUsuario.Cliente)) return;
         if (!ator.PodeConceder(alvo.PermissoesEfetivas()))
             throw new AcessoNegadoException("USUARIO_ACIMA_DO_SEU_NIVEL",
                 "Este usuário possui acessos acima do seu nível e não pode ser alterado por você.");
@@ -219,6 +241,29 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
         if (!existeOutro)
             throw new ConflitoException("ULTIMO_ADMINISTRADOR",
                 "Deve existir ao menos um administrador ativo. Cadastre outro antes de remover este.");
+    }
+
+    // O perfil Cliente exige um cliente existente e ainda sem login; os demais perfis não aceitam cliente.
+    private async Task<Guid?> ResolverClienteAsync(PerfilUsuario perfil, Guid? clienteId, Guid? grupoId)
+    {
+        if (perfil != PerfilUsuario.Cliente)
+        {
+            if (clienteId is not null)
+                throw new ValidacaoException("CAMPO_INVALIDO",
+                    "O cliente só pode ser informado para o perfil Cliente.", "clienteId");
+            return null;
+        }
+
+        if (grupoId is not null)
+            throw new ValidacaoException("CAMPO_INVALIDO", "Usuários Cliente não pertencem a grupos de lojas.", "grupoId");
+        if (clienteId is null)
+            throw new ValidacaoException("CAMPO_INVALIDO", "Informe o cliente vinculado ao usuário.", "clienteId");
+        if (!await db.Clientes.AnyAsync(c => c.Id == clienteId))
+            throw new NaoEncontradoException("CLIENTE_NAO_ENCONTRADO", "Cliente não encontrado.");
+        if (await db.Usuarios.AnyAsync(u => u.ClienteId == clienteId))
+            throw new ConflitoException("CLIENTE_JA_POSSUI_USUARIO", "Este cliente já possui um usuário de acesso.", "clienteId");
+
+        return clienteId;
     }
 
     private async Task GarantirGrupoAsync(Guid? grupoId)
@@ -261,5 +306,5 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
 
     private static UsuarioResponse ToResponse(Usuario u) =>
         new(u.Id, u.Nome, u.Email, Enum.Parse<PerfilUsuario>(u.Perfil), u.GrupoId, u.CreatedAt,
-            u.UpdatedAt ?? u.CreatedAt, u.Ativo, u.PerfilAcessoId, u.PerfilAcesso?.Nome, u.PermissoesEfetivas());
+            u.UpdatedAt ?? u.CreatedAt, u.Ativo, u.PerfilAcessoId, u.PerfilAcesso?.Nome, u.PermissoesEfetivas(), u.ClienteId);
 }

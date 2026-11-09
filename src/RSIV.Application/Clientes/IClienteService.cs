@@ -8,4 +8,7 @@ public interface IClienteService
     Task<(ClienteResponse Cliente, bool Criado)> CriarOuSincronizarAsync(string cpf, string nome);
 
     Task<ClienteResponse?> ObterPorIdAsync(Guid id);
+
+    // Busca pelo CPF (somente dígitos).
+    Task<ClienteResponse?> ObterPorCpfAsync(string cpf);
 }

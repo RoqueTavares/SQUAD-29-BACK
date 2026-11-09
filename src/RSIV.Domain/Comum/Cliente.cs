@@ -11,6 +11,7 @@ public class Cliente
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
+    public Usuario? Usuario { get; set; }
     public ICollection<Voucher> Vouchers { get; set; } = new List<Voucher>();
     public ICollection<TransacaoCompra> Transacoes { get; set; } = new List<TransacaoCompra>();
 }

@@ -42,6 +42,12 @@ public class ClienteService(AppDbContext db) : IClienteService
         return cliente is null ? null : ToResponse(cliente);
     }
 
+    public async Task<ClienteResponse?> ObterPorCpfAsync(string cpf)
+    {
+        var cliente = await db.Clientes.AsNoTracking().FirstOrDefaultAsync(c => c.Cpf == cpf);
+        return cliente is null ? null : ToResponse(cliente);
+    }
+
     private static ClienteResponse ToResponse(Cliente c) =>
         new(c.Id, c.Cpf, c.Nome, c.CreatedAt, c.UpdatedAt ?? c.CreatedAt);
 }

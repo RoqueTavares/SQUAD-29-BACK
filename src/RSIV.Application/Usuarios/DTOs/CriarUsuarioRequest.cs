@@ -23,5 +23,8 @@ public record CriarUsuarioRequest(
 
     Guid? GrupoId,
 
-    Guid? PerfilAcessoId = null
+    Guid? PerfilAcessoId = null,
+
+    // Obrigatório (e somente permitido) para o perfil Cliente: vincula o login ao cadastro do cliente.
+    Guid? ClienteId = null
 );

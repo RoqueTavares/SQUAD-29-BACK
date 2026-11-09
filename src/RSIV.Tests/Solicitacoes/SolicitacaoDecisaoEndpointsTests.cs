@@ -95,7 +95,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
     }
 
     [Fact]
-    public async Task Administrador_nao_aprova_solicitacao()
+    public async Task Administrador_aprova_solicitacao()
     {
         var solicitacaoId = Guid.NewGuid();
         await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true));
@@ -103,7 +103,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
 
         var resposta = await administrador.PatchAsync($"/api/v1/solicitacoes/{solicitacaoId}/aprovar", null);
 
-        Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
     }
 
     [Fact]

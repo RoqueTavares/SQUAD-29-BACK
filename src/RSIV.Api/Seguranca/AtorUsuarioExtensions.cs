@@ -17,7 +17,7 @@ public static class AtorUsuarioExtensions
 
         var admin = user.IsInRole(nameof(PerfilUsuario.Administrador));
         var permissoes = new HashSet<string>(
-            user.FindAll(Permissoes.TipoClaim).Select(c => c.Value).Where(Permissoes.Todas.Contains),
+            user.FindAll(Permissoes.TipoClaim).Select(c => c.Value).Where(Permissoes.Conhecidas.Contains),
             StringComparer.Ordinal);
 
         foreach (var papel in user.FindAll(ClaimTypes.Role))

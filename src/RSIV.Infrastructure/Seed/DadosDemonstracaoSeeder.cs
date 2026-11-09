@@ -37,6 +37,7 @@ public static class DadosDemonstracaoSeeder
     public const string CodigoExpirado = "DEMO-EXPIRADO";
     public const string CodigoUtilizado = "DEMO-USADO";
 
+    private const string PrefixoCodigoDemo = "DEMO-";
     private const string CodigoTipoPercentual = "DESCONTO_PERCENTUAL";
     private const string CodigoTipoValor = "DESCONTO_VALOR";
 
@@ -51,9 +52,11 @@ public static class DadosDemonstracaoSeeder
             return;
         }
 
-        if (await db.Campanhas.AnyAsync(c => c.Id == CampanhaValorMinimoId))
+        // Banco que já tem campanhas (seed manual/SQL ou dados reais) ou vouchers DEMO-* não recebe a demonstração:
+        // evita duplicar códigos únicos e misturar dados fictícios com dados do time.
+        if (await db.Campanhas.AnyAsync() || await db.Vouchers.AnyAsync(v => v.Codigo.StartsWith(PrefixoCodigoDemo)))
         {
-            logger.LogInformation("Dados de demonstração já existem; nada a fazer.");
+            logger.LogInformation("Dados de demonstração não criados: o banco já possui campanhas ou vouchers DEMO-*.");
             return;
         }
 
@@ -252,6 +255,8 @@ public static class DadosDemonstracaoSeeder
     private static void AdicionarVoucher(
         AppDbContext db, string codigo, Guid campanhaId, string status, DateTime geradoEm, DateTime validade, DateTime? utilizadoEm = null)
     {
+        if (db.Vouchers.Any(v => v.Codigo == codigo)) return;
+
         var voucher = new Voucher
         {
             Id = Guid.NewGuid(),

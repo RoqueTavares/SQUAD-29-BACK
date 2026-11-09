@@ -955,6 +955,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("ativo");
 
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cliente_id");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -1000,6 +1004,11 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_usuario");
 
+                    b.HasIndex("ClienteId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_usuario_cliente_id")
+                        .HasFilter("cliente_id IS NOT NULL");
+
                     b.HasIndex("Email")
                         .IsUnique()
                         .HasDatabaseName("ux_usuario_email");
@@ -1012,7 +1021,9 @@ namespace RSIV.Infrastructure.Data.Migrations
 
                     b.ToTable("Usuario", null, t =>
                         {
-                            t.HasCheckConstraint("ck_usuario_perfil", "perfil IN ('Administrador', 'Gestor', 'Personalizado')");
+                            t.HasCheckConstraint("ck_usuario_cliente", "(perfil = 'Cliente') = (cliente_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_usuario_perfil", "perfil IN ('Administrador', 'Gestor', 'Personalizado', 'Cliente')");
 
                             t.HasCheckConstraint("ck_usuario_perfil_acesso", "(perfil = 'Personalizado') = (perfil_acesso_id IS NOT NULL)");
                         });
@@ -1457,6 +1468,12 @@ namespace RSIV.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("RSIV.Domain.Comum.Usuario", b =>
                 {
+                    b.HasOne("RSIV.Domain.Comum.Cliente", "Cliente")
+                        .WithOne("Usuario")
+                        .HasForeignKey("RSIV.Domain.Comum.Usuario", "ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_usuario_cliente_cliente_id");
+
                     b.HasOne("RSIV.Domain.Comum.GrupoLojas", "Grupo")
                         .WithMany("Usuarios")
                         .HasForeignKey("GrupoId")
@@ -1468,6 +1485,8 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasForeignKey("PerfilAcessoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_usuario_perfil_acesso_perfil_acesso_id");
+
+                    b.Navigation("Cliente");
 
                     b.Navigation("Grupo");
 
@@ -1580,6 +1599,8 @@ namespace RSIV.Infrastructure.Data.Migrations
             modelBuilder.Entity("RSIV.Domain.Comum.Cliente", b =>
                 {
                     b.Navigation("Transacoes");
+
+                    b.Navigation("Usuario");
 
                     b.Navigation("Vouchers");
                 });

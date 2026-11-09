@@ -22,7 +22,7 @@ public class TiposBeneficioController(ITipoBeneficioService tipoBeneficioService
     }
 
     [HttpGet]
-    [RequerPermissao(Permissoes.TiposGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
+    [RequerPermissao(Permissoes.TiposGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer, Permissoes.VendasRegistrar)]
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
@@ -32,7 +32,7 @@ public class TiposBeneficioController(ITipoBeneficioService tipoBeneficioService
     }
 
     [HttpGet("{id:guid}")]
-    [RequerPermissao(Permissoes.TiposGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
+    [RequerPermissao(Permissoes.TiposGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer, Permissoes.VendasRegistrar)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var tipo = await tipoBeneficioService.ObterPorIdAsync(id);
