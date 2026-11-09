@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using RSIV.Api.Seguranca;
+using RSIV.Domain.Seguranca;
 using RSIV.Application.Vendas;
 using RSIV.Application.Vendas.DTOs;
 using RSIV.Domain.Enums;
@@ -11,7 +12,7 @@ namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/transacoes")]
-[Authorize(Roles = "Administrador,Gestor," + Perfis.Aplicacao)]
+[Authorize]
 [EnableRateLimiting(SegurancaExtensions.PoliticaCompra)]
 public class TransacoesController(ITransacaoService transacaoService) : ControllerBase
 {
@@ -19,6 +20,7 @@ public class TransacoesController(ITransacaoService transacaoService) : Controll
     // resgata e aplica o desconto (B29). 201 na criacao; reenvio devolve 200 com a
     // transacao ja gravada.
     [HttpPost]
+    [RequerPermissao(Permissoes.VendasRegistrar)]
     public async Task<IActionResult> Registrar([FromBody] RegistrarTransacaoRequest request, CancellationToken ct)
     {
         var resultado = await transacaoService.RegistrarAsync(request, UsuarioLogadoId(), ct);
@@ -29,6 +31,7 @@ public class TransacoesController(ITransacaoService transacaoService) : Controll
     }
 
     [HttpGet("{id:guid}")]
+    [RequerPermissao(Permissoes.VendasRegistrar)]
     public async Task<IActionResult> ObterPorId(Guid id, CancellationToken ct)
         => Ok(await transacaoService.ObterPorIdAsync(id, ct));
 

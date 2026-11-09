@@ -20,7 +20,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
         await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true));
         var gestor = factory.CriarClienteAutenticado("Gestor", gestorId);
 
-        var resposta = await gestor.PatchAsync($"/solicitacoes/{solicitacaoId}/aprovar", null);
+        var resposta = await gestor.PatchAsync($"/api/v1/solicitacoes/{solicitacaoId}/aprovar", null);
 
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
         var detalhe = await resposta.Content.ReadFromJsonAsync<JsonElement>();
@@ -44,7 +44,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
         await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: false));
         var gestor = factory.CriarClienteAutenticado("Gestor");
 
-        var resposta = await gestor.PatchAsync($"/solicitacoes/{solicitacaoId}/aprovar", null);
+        var resposta = await gestor.PatchAsync($"/api/v1/solicitacoes/{solicitacaoId}/aprovar", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         var erros = await RespostaErro.LerErrosAsync(resposta);
@@ -65,7 +65,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
         await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true, valorDaRegra: 0));
         var gestor = factory.CriarClienteAutenticado("Gestor");
 
-        var resposta = await gestor.PatchAsync($"/solicitacoes/{solicitacaoId}/aprovar", null);
+        var resposta = await gestor.PatchAsync($"/api/v1/solicitacoes/{solicitacaoId}/aprovar", null);
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         var erro = Assert.Single(await RespostaErro.LerErrosAsync(resposta));
@@ -88,7 +88,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
         await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true, status: StatusCampanha.Rejeitada));
         var gestor = factory.CriarClienteAutenticado("Gestor");
 
-        var resposta = await gestor.PatchAsync($"/solicitacoes/{solicitacaoId}/aprovar", null);
+        var resposta = await gestor.PatchAsync($"/api/v1/solicitacoes/{solicitacaoId}/aprovar", null);
 
         Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
         Assert.Equal("SOLICITACAO_JA_DECIDIDA", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
@@ -101,7 +101,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
         await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true));
         var administrador = factory.CriarClienteAutenticado("Administrador");
 
-        var resposta = await administrador.PatchAsync($"/solicitacoes/{solicitacaoId}/aprovar", null);
+        var resposta = await administrador.PatchAsync($"/api/v1/solicitacoes/{solicitacaoId}/aprovar", null);
 
         Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
     }
@@ -113,7 +113,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
         await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true));
         var gestor = factory.CriarClienteAutenticado("Gestor");
 
-        var resposta = await gestor.PatchAsJsonAsync($"/solicitacoes/{solicitacaoId}/rejeitar", new { justificativa = "   " });
+        var resposta = await gestor.PatchAsJsonAsync($"/api/v1/solicitacoes/{solicitacaoId}/rejeitar", new { justificativa = "   " });
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         var erro = Assert.Single(await RespostaErro.LerErrosAsync(resposta));
@@ -129,7 +129,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
         await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true));
         var gestor = factory.CriarClienteAutenticado("Gestor", gestorId);
 
-        var resposta = await gestor.PatchAsJsonAsync($"/solicitacoes/{solicitacaoId}/rejeitar", new { justificativa = "Regra fora da política" });
+        var resposta = await gestor.PatchAsJsonAsync($"/api/v1/solicitacoes/{solicitacaoId}/rejeitar", new { justificativa = "Regra fora da política" });
 
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
 
@@ -151,7 +151,7 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
         await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true, status: StatusCampanha.Aprovada));
         var gestor = factory.CriarClienteAutenticado("Gestor");
 
-        var resposta = await gestor.PatchAsJsonAsync($"/solicitacoes/{solicitacaoId}/rejeitar", new { justificativa = "Motivo" });
+        var resposta = await gestor.PatchAsJsonAsync($"/api/v1/solicitacoes/{solicitacaoId}/rejeitar", new { justificativa = "Motivo" });
 
         Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
         Assert.Equal("SOLICITACAO_JA_DECIDIDA", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());

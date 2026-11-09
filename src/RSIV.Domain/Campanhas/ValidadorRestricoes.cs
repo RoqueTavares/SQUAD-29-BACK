@@ -33,7 +33,7 @@ public class ValidadorRestricoes
             }
 
             if ((restricao.DataInicioValidade is { } inicio && data < inicio) ||
-                (restricao.DataFimValidade is { } fim && data > fim))
+                (restricao.DataFimValidade is { } fim && data > FimDoPeriodo(fim)))
                 motivos.Add(new MotivoRejeicao(
                     "FORA_DO_PERIODO_DE_VALIDADE",
                     "A data informada está fora do período de validade da campanha."));
@@ -46,4 +46,8 @@ public class ValidadorRestricoes
 
         return new ResultadoValidacaoRestricoes(motivos.Count == 0, motivos);
     }
+
+    // Datas sem hora (meia-noite) valem até o fim do dia, como na validade do voucher.
+    private static DateTime FimDoPeriodo(DateTime fim) =>
+        fim.TimeOfDay == TimeSpan.Zero ? fim.Date.AddDays(1).AddTicks(-1) : fim;
 }

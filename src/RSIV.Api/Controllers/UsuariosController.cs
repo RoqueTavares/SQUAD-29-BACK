@@ -1,22 +1,21 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RSIV.Api.Seguranca;
 using RSIV.Application.Usuarios;
 using RSIV.Application.Usuarios.DTOs;
 using RSIV.Domain.Enums;
-using RSIV.Domain.Exceptions;
+using RSIV.Domain.Seguranca;
 
 namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/usuarios")]
-[Authorize(Roles = nameof(PerfilUsuario.Administrador))]
+[RequerPermissao(Permissoes.UsuariosGerenciar)]
 public class UsuariosController(IUsuarioService usuarioService) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Criar([FromBody] CriarUsuarioRequest request)
     {
-        var usuario = await usuarioService.CriarAsync(request);
+        var usuario = await usuarioService.CriarAsync(request, User.ParaAtor());
         return CreatedAtAction(nameof(ObterPorId), new { id = usuario.Id }, usuario);
     }
 
@@ -24,9 +23,11 @@ public class UsuariosController(IUsuarioService usuarioService) : ControllerBase
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
-        [FromQuery] PerfilUsuario? perfil = null)
+        [FromQuery] PerfilUsuario? perfil = null,
+        [FromQuery] string? busca = null,
+        [FromQuery] bool? ativo = null)
     {
-        return Ok(await usuarioService.ListarAsync(page, pageSize, perfil));
+        return Ok(await usuarioService.ListarAsync(page, pageSize, perfil, busca, ativo));
     }
 
     [HttpGet("{id:guid}")]
@@ -34,20 +35,19 @@ public class UsuariosController(IUsuarioService usuarioService) : ControllerBase
 
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarUsuarioRequest request) =>
-        Ok(await usuarioService.AtualizarAsync(id, request));
+        Ok(await usuarioService.AtualizarAsync(id, request, User.ParaAtor()));
+
+    [HttpPost("{id:guid}/redefinir-senha")]
+    public async Task<IActionResult> RedefinirSenha(Guid id, [FromBody] RedefinirSenhaRequest request)
+    {
+        await usuarioService.RedefinirSenhaAsync(id, request, User.ParaAtor());
+        return NoContent();
+    }
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id)
     {
-        await usuarioService.ExcluirAsync(id, UsuarioLogadoId());
+        await usuarioService.ExcluirAsync(id, User.ParaAtor());
         return NoContent();
-    }
-
-    private Guid UsuarioLogadoId()
-    {
-        var sub = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-        return Guid.TryParse(sub, out var id)
-            ? id
-            : throw new NaoAutenticadoException("TOKEN_INVALIDO", "Token sem identificação do usuário.");
     }
 }

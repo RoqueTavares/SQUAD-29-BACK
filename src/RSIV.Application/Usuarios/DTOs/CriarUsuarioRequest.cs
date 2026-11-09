@@ -15,10 +15,13 @@ public record CriarUsuarioRequest(
 
     [Required(ErrorMessage = "A senha é obrigatória.")]
     [MinLength(8, ErrorMessage = "A senha deve ter no mínimo 8 caracteres.")]
+    [MaxLength(128, ErrorMessage = "A senha deve ter no máximo 128 caracteres.")]
     string Senha,
 
-    [Required(ErrorMessage = "O perfil é obrigatório (Administrador ou Gestor).")]
+    [Required(ErrorMessage = "O perfil é obrigatório (Administrador, Gestor ou Personalizado).")]
     PerfilUsuario? Perfil,
 
-    Guid? GrupoId
+    Guid? GrupoId,
+
+    Guid? PerfilAcessoId = null
 );

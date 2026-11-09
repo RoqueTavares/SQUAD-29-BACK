@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using RSIV.Api.Errors;
 using RSIV.Domain.Enums;
+using RSIV.Domain.Seguranca;
 using RSIV.Infrastructure.Data;
 
 namespace RSIV.Api.Seguranca;
@@ -21,6 +22,7 @@ public static class SegurancaExtensions
     public const string PoliticaFrontend = "frontend";
     public const string PoliticaAutenticacao = "autenticacao";
     public const string PoliticaAplicacaoVendas = "aplicacao-vendas";
+    public const string PoliticaRenovacao = "renovacao";
     public const string PoliticaGeral = "geral";
     public const string PoliticaCompra = "compra";
 
@@ -66,7 +68,8 @@ public static class SegurancaExtensions
                     return Task.CompletedTask;
                 };
 
-                // Usuario desativado perde o acesso mesmo com token ainda nao expirado.
+                // Usuario desativado perde o acesso mesmo com token ainda nao expirado, e papel/permissoes
+                // sempre refletem o banco (alteracoes de perfil valem na proxima requisicao).
                 options.Events.OnTokenValidated = async context =>
                 {
                     var sub = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -79,14 +82,32 @@ public static class SegurancaExtensions
                     }
 
                     var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-                    var ativo = await db.Usuarios
+                    var usuario = await db.Usuarios
                         .AsNoTracking()
-                        .Where(u => u.Id == usuarioId)
-                        .Select(u => (bool?)u.Ativo)
-                        .FirstOrDefaultAsync();
+                        .Include(u => u.PerfilAcesso)
+                        .FirstOrDefaultAsync(u => u.Id == usuarioId);
 
-                    if (ativo is false)
+                    if (usuario is null)
+                    {
+                        context.Fail("Usuario nao encontrado.");
+                        return;
+                    }
+
+                    if (!usuario.Ativo)
+                    {
                         context.Fail("Usuario desativado.");
+                        return;
+                    }
+
+                    if (context.Principal?.Identity is ClaimsIdentity identidade)
+                    {
+                        foreach (var antiga in identidade.FindAll(c => c.Type == ClaimTypes.Role || c.Type == Permissoes.TipoClaim).ToList())
+                            identidade.RemoveClaim(antiga);
+
+                        identidade.AddClaim(new Claim(ClaimTypes.Role, usuario.Perfil));
+                        foreach (var permissao in usuario.PermissoesEfetivas())
+                            identidade.AddClaim(new Claim(Permissoes.TipoClaim, permissao));
+                    }
                 };
             })
             .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
@@ -109,6 +130,10 @@ public static class SegurancaExtensions
                 policy.RequireAuthenticatedUser()
                     .RequireRole(Perfis.Aplicacao)));
 
+        services.AddSingleton<IAuthorizationPolicyProvider, PermissaoPolicyProvider>();
+        services.AddSingleton<IAuthorizationHandler, PermissaoHandler>();
+        services.AddScoped<RSIV.Application.PerfisAcesso.IPerfilAcessoService, RSIV.Infrastructure.Services.PerfilAcessoService>();
+
         return services;
     }
 
@@ -128,6 +153,7 @@ public static class SegurancaExtensions
     public static IServiceCollection AddLimitacaoDeTentativas(this IServiceCollection services, IConfiguration config)
     {
         var limiteTentativas = int.Parse(config["RateLimit:TentativasPorMinuto"] ?? "5");
+        var limiteRenovacao = int.Parse(config["RateLimit:RenovacoesPorMinuto"] ?? "30");
         var limiteGeral = int.Parse(config["RateLimit:RequisicoesPorMinuto"] ?? "60");
         var limiteCompra = int.Parse(config["RateLimit:ComprasPorMinuto"] ?? "200");
 
@@ -146,10 +172,21 @@ public static class SegurancaExtensions
                         QueueLimit = 0
                     }));
 
-            // Politica geral: por IP ou chave de API, 60 req/min.
+            // Renovacao de sessao (refresh): contador proprio, para nao consumir a cota de tentativas de login.
+            opcoes.AddPolicy(PoliticaRenovacao, contexto =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    $"renovacao:{ChaveParticao(contexto)}",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limiteRenovacao,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+
+            // Politica geral: por IP, 60 req/min.
             opcoes.AddPolicy(PoliticaGeral, contexto =>
                 RateLimitPartition.GetFixedWindowLimiter(
-                    ChaveParticao(contexto),
+                    $"geral:{ChaveParticao(contexto)}",
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = limiteGeral,
@@ -185,8 +222,8 @@ public static class SegurancaExtensions
         return services;
     }
 
+    // O limiter roda antes da autenticacao; particionar pelo valor de X-Api-Key permitiria burlar o limite
+    // (e testar chaves sem freio) bastando trocar o valor a cada requisicao. Por isso a particao e sempre o IP.
     private static string ChaveParticao(HttpContext contexto) =>
-        contexto.Request.Headers.TryGetValue(ApiKeyAuthenticationHandler.Cabecalho, out var chave) && !string.IsNullOrEmpty(chave)
-            ? $"apikey:{chave}"
-            : contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
 }

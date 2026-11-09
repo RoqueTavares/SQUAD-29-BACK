@@ -39,9 +39,31 @@ public class ApiFactory : WebApplicationFactory<Program>
     public HttpClient CriarClienteAutenticado(string perfil, Guid? usuarioId = null)
     {
         var client = CreateClient();
+        var id = usuarioId ?? Guid.NewGuid();
+        GarantirUsuario(perfil, id);
         client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", GerarToken(perfil, usuarioId ?? Guid.NewGuid()));
+            new AuthenticationHeaderValue("Bearer", GerarToken(perfil, id));
         return client;
+    }
+
+    // A API revalida o usuario no banco a cada requisicao; o token de teste precisa de um usuario real.
+    private void GarantirUsuario(string perfil, Guid id)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if (db.Usuarios.Any(u => u.Id == id)) return;
+
+        db.Usuarios.Add(new RSIV.Domain.Comum.Usuario
+        {
+            Id = id,
+            Nome = $"Teste {perfil}",
+            Email = $"{id}@teste.local",
+            SenhaHash = "x",
+            Perfil = perfil,
+            Ativo = true,
+            CreatedAt = DateTime.UtcNow
+        });
+        db.SaveChanges();
     }
 
     public async Task ExecutarNoBancoAsync(Func<AppDbContext, Task> acao)

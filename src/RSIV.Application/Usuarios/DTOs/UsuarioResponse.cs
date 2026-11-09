@@ -9,5 +9,9 @@ public record UsuarioResponse(
     PerfilUsuario Perfil,
     Guid? GrupoId,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    bool Ativo,
+    Guid? PerfilAcessoId,
+    string? PerfilAcessoNome,
+    IReadOnlyList<string> Permissoes
 );

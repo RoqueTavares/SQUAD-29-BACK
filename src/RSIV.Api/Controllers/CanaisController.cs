@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RSIV.Api.Seguranca;
+using RSIV.Domain.Seguranca;
 using RSIV.Application.Canais;
 using RSIV.Application.Canais.DTOs;
 using RSIV.Domain.Enums;
@@ -9,10 +11,11 @@ namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/canais")]
-[Authorize(Roles = nameof(PerfilUsuario.Administrador))]
+[Authorize]
 public class CanaisController(ICanalService canalService) : ControllerBase
 {
     [HttpPost]
+    [RequerPermissao(Permissoes.CanaisGerenciar)]
     public async Task<IActionResult> Criar([FromBody] CriarCanalRequest request)
     {
         var canal = await canalService.CriarAsync(request);
@@ -20,6 +23,7 @@ public class CanaisController(ICanalService canalService) : ControllerBase
     }
 
     [HttpGet]
+    [RequerPermissao(Permissoes.CanaisGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10)
@@ -28,6 +32,7 @@ public class CanaisController(ICanalService canalService) : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [RequerPermissao(Permissoes.CanaisGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var canal = await canalService.ObterPorIdAsync(id);
@@ -35,6 +40,7 @@ public class CanaisController(ICanalService canalService) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [RequerPermissao(Permissoes.CanaisGerenciar)]
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarCanalRequest request)
     {
         var canal = await canalService.AtualizarAsync(id, request);
@@ -42,6 +48,7 @@ public class CanaisController(ICanalService canalService) : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [RequerPermissao(Permissoes.CanaisGerenciar)]
     public async Task<IActionResult> Excluir(Guid id)
     {
         var excluido = await canalService.ExcluirAsync(id);

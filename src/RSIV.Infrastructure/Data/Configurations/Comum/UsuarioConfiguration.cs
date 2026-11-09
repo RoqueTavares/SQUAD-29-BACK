@@ -10,7 +10,8 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
     {
         builder.ToTable("Usuario", t =>
         {
-            t.HasCheckConstraint("ck_usuario_perfil", "perfil IN ('Administrador', 'Gestor')");
+            t.HasCheckConstraint("ck_usuario_perfil", "perfil IN ('Administrador', 'Gestor', 'Personalizado')");
+            t.HasCheckConstraint("ck_usuario_perfil_acesso", "(perfil = 'Personalizado') = (perfil_acesso_id IS NOT NULL)");
         });
 
         builder.HasKey(x => x.Id).HasName("pk_usuario");
@@ -22,11 +23,20 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.Property(x => x.Perfil).HasColumnName("perfil").HasMaxLength(30).IsRequired();
         builder.Property(x => x.Ativo).HasColumnName("ativo").HasDefaultValue(true);
         builder.Property(x => x.GrupoId).HasColumnName("grupo_id").HasColumnType("uuid");
+        builder.Property(x => x.PerfilAcessoId).HasColumnName("perfil_acesso_id").HasColumnType("uuid");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");
 
         builder.HasIndex(x => x.Email).IsUnique().HasDatabaseName("ux_usuario_email");
         builder.HasIndex(x => x.GrupoId).HasDatabaseName("ix_usuario_grupo_id");
+
+        builder.HasIndex(x => x.PerfilAcessoId).HasDatabaseName("ix_usuario_perfil_acesso_id");
+
+        builder.HasOne(x => x.PerfilAcesso)
+            .WithMany(x => x.Usuarios)
+            .HasForeignKey(x => x.PerfilAcessoId)
+            .HasConstraintName("fk_usuario_perfil_acesso_perfil_acesso_id")
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(x => x.Grupo)
             .WithMany(x => x.Usuarios)

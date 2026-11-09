@@ -5,9 +5,11 @@ using RSIV.Api.Seguranca;
 using RSIV.Api.Workers;
 using RSIV.Application.Auth;
 using RSIV.Application.CamposParametro;
+using RSIV.Application.Canais;
 using RSIV.Application.Clientes;
 using RSIV.Application.Campanhas;
 using RSIV.Application.GruposLojas;
+using RSIV.Application.Lojas;
 using RSIV.Application.Solicitacoes;
 using RSIV.Application.Vendas;
 using RSIV.Application.Vouchers;
@@ -22,6 +24,9 @@ using RSIV.Domain.Campanhas;
 using RSIV.Domain.Campanhas.Avaliadores;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Corpos de requisição desta API são pequenos (JSON); limita para reduzir abuso.
+builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 1_048_576);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -55,6 +60,8 @@ builder.Services.AddScoped<ITipoRegraService, TipoRegraService>();
 builder.Services.AddScoped<ICampoParametroService, CampoParametroService>();
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IGrupoLojasService, GrupoLojasService>();
+builder.Services.AddScoped<ILojaService, LojaService>();
+builder.Services.AddScoped<ICanalService, CanalService>();
 builder.Services.AddScoped<ICampanhaVouchersService, CampanhaVouchersService>();
 
 // Vendas e vouchers (B26-B31)
@@ -81,22 +88,37 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    await AdministradorInicialSeeder.ExecutarAsync(
-        scope.ServiceProvider.GetRequiredService<AppDbContext>(),
-        app.Configuration,
-        app.Logger);
-
-    await DadosDemonstracaoSeeder.ExecutarAsync(
-        scope.ServiceProvider.GetRequiredService<AppDbContext>(),
-        app.Configuration,
-        app.Logger);
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    // A imagem de runtime não tem o SDK (dotnet ef): a API aplica as migrations ao subir quando habilitado.
+    if (app.Configuration.GetValue("Database:MigrarAoIniciar", false) && db.Database.IsRelational())
+        await db.Database.MigrateAsync();
 
     await AdministradorInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
     await ChaveApiInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
+
+    // Dados de demonstração são opcionais: uma falha aqui não pode derrubar a API.
+    try
+    {
+        await DadosDemonstracaoSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "Falha ao criar os dados de demonstração; a API continua sem eles.");
+    }
 }
 
 app.UseExceptionHandler();
+
+app.Use(async (contexto, proximo) =>
+{
+    var cabecalhos = contexto.Response.Headers;
+    cabecalhos["X-Content-Type-Options"] = "nosniff";
+    cabecalhos["X-Frame-Options"] = "DENY";
+    cabecalhos["Referrer-Policy"] = "no-referrer";
+    cabecalhos["Cache-Control"] = "no-store";
+    await proximo();
+});
 
 if (app.Environment.IsDevelopment())
 {

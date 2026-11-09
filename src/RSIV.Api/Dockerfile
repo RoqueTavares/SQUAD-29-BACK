@@ -21,4 +21,5 @@ RUN dotnet publish RSIV.Api/RSIV.Api.csproj -c Release -o /app/publish --no-rest
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /app/publish .
+USER app
 ENTRYPOINT ["dotnet", "RSIV.Api.dll"]

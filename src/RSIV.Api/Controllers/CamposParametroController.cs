@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RSIV.Api.Seguranca;
+using RSIV.Domain.Seguranca;
 using RSIV.Application.CamposParametro;
 using RSIV.Application.CamposParametro.DTOs;
 using RSIV.Domain.Enums;
@@ -8,10 +10,11 @@ namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/campos-parametro")]
-[Authorize(Roles = nameof(PerfilUsuario.Administrador))]
+[Authorize]
 public class CamposParametroController(ICampoParametroService campoParametroService) : ControllerBase
 {
     [HttpPost]
+    [RequerPermissao(Permissoes.TiposGerenciar)]
     public async Task<IActionResult> Criar([FromBody] CriarCampoParametroRequest request)
     {
         var campo = await campoParametroService.CriarAsync(request);
@@ -19,6 +22,7 @@ public class CamposParametroController(ICampoParametroService campoParametroServ
     }
 
     [HttpGet]
+    [RequerPermissao(Permissoes.TiposGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
@@ -28,6 +32,7 @@ public class CamposParametroController(ICampoParametroService campoParametroServ
     }
 
     [HttpGet("{id:guid}")]
+    [RequerPermissao(Permissoes.TiposGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var campo = await campoParametroService.ObterPorIdAsync(id);
@@ -35,6 +40,7 @@ public class CamposParametroController(ICampoParametroService campoParametroServ
     }
 
     [HttpPut("{id:guid}")]
+    [RequerPermissao(Permissoes.TiposGerenciar)]
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarCampoParametroRequest request)
     {
         var campo = await campoParametroService.AtualizarAsync(id, request);
@@ -42,6 +48,7 @@ public class CamposParametroController(ICampoParametroService campoParametroServ
     }
 
     [HttpDelete("{id:guid}")]
+    [RequerPermissao(Permissoes.TiposGerenciar)]
     public async Task<IActionResult> Excluir(Guid id)
     {
         await campoParametroService.ExcluirAsync(id);

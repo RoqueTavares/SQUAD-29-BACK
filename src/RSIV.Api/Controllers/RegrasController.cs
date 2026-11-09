@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RSIV.Api.Seguranca;
+using RSIV.Domain.Seguranca;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Campanhas.DTOs;
 
@@ -11,6 +13,7 @@ namespace RSIV.Api.Controllers;
 public class RegrasController(ICampanhaRegraService regraService) : ControllerBase
 {
     [HttpGet]
+    [RequerPermissao(Permissoes.CampanhasVer)]
     public async Task<IActionResult> Listar(Guid campanhaId)
     {
         var regras = await regraService.ListarAsync(campanhaId);
@@ -18,6 +21,7 @@ public class RegrasController(ICampanhaRegraService regraService) : ControllerBa
     }
 
     [HttpPost]
+    [RequerPermissao(Permissoes.CampanhasEditar)]
     public async Task<IActionResult> Adicionar(Guid campanhaId, [FromBody] SalvarRegraRequest request)
     {
         var regra = await regraService.AdicionarAsync(campanhaId, request);
@@ -25,6 +29,7 @@ public class RegrasController(ICampanhaRegraService regraService) : ControllerBa
     }
 
     [HttpPut("{regraId:guid}")]
+    [RequerPermissao(Permissoes.CampanhasEditar)]
     public async Task<IActionResult> Atualizar(Guid campanhaId, Guid regraId, [FromBody] SalvarRegraRequest request)
     {
         var regra = await regraService.AtualizarAsync(campanhaId, regraId, request);

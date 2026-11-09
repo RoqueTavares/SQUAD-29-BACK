@@ -29,6 +29,7 @@ services:
       Cors__Origens__0: ${FRONT_ORIGEM:-http://localhost:3000}
       # Este container expõe apenas HTTP local. Em produção, atrás de um proxy com TLS, mantenha Https__Redirecionar=true.
       Https__Redirecionar: ${HTTPS_REDIRECIONAR:-false}
+      Database__MigrarAoIniciar: ${MIGRAR_AO_INICIAR:-true}
       Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
       Seed__AdminSenha: ${SEED_ADMIN_SENHA:-}
       Seed__DadosDemonstracao: ${SEED_DADOS_DEMONSTRACAO:-false}

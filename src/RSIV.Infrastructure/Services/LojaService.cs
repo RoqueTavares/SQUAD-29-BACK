@@ -26,7 +26,7 @@ public class LojaService(AppDbContext db) : ILojaService
             Id = Guid.NewGuid(),
             GrupoId = request.GrupoId,
             Nome = nome,
-            Cnpj = request.Cnpj?.Trim(),
+            Cnpj = string.IsNullOrWhiteSpace(request.Cnpj) ? null : request.Cnpj.Trim(),
             Status = request.Status.Trim(),
             CreatedAt = agora,
             UpdatedAt = agora
@@ -75,7 +75,7 @@ public class LojaService(AppDbContext db) : ILojaService
             loja.Nome = nome;
         }
 
-        if (request.Cnpj is not null) loja.Cnpj = request.Cnpj.Trim();
+        if (request.Cnpj is not null) loja.Cnpj = string.IsNullOrWhiteSpace(request.Cnpj) ? null : request.Cnpj.Trim();
         if (request.Status is not null) loja.Status = request.Status.Trim();
         loja.UpdatedAt = DateTime.UtcNow;
 
