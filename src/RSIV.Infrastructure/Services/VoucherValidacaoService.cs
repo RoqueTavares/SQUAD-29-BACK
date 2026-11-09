@@ -45,7 +45,8 @@ public class VoucherValidacaoService(
             ? CalculadoraDesconto.Calcular(
                 voucher.Campanha.TipoBeneficio.UnidadeValor,
                 voucher.Campanha.ValorBeneficio,
-                valorTotal)
+                valorTotal,
+                voucher.Campanha.ValorMaximoDesconto)
             : 0m;
         var valorFinal = valorTotal - desconto;
 

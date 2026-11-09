@@ -19,6 +19,18 @@ public class CalculadoraDescontoTests
     }
 
     [Theory]
+    [InlineData("PERCENTUAL", 20, 80, 200, 16)]        // compra pequena: o teto não interfere
+    [InlineData("PERCENTUAL", 20, 8000, 200, 200)]     // 20% de 8.000 = 1.600, limitado a 200
+    [InlineData("MONETARIO", 500, 8000, 300, 300)]     // valor fixo também respeita o teto
+    [InlineData("PERCENTUAL", 20, 8000, 0, 1600)]      // teto zerado/ausente = sem limite
+    public void Limita_o_desconto_ao_valor_maximo_da_campanha(string unidade, double beneficio, double total, double teto, double esperado)
+    {
+        var desconto = CalculadoraDesconto.Calcular(unidade, (decimal)beneficio, (decimal)total, (decimal)teto);
+
+        Assert.Equal((decimal)esperado, desconto);
+    }
+
+    [Theory]
     [InlineData("PONTOS", 10, 100)]
     [InlineData("UNIDADE", 1, 100)]
     [InlineData(null, 10, 100)]

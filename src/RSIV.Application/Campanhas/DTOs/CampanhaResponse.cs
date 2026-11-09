@@ -17,5 +17,6 @@ public record CampanhaResponse(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     decimal? ValorBeneficio,
-    string? JustificativaRejeicao = null
+    string? JustificativaRejeicao = null,
+    decimal? ValorMaximoDesconto = null
 );

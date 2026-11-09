@@ -102,7 +102,8 @@ public class TransacaoService(
                     var desconto = CalculadoraDesconto.Calcular(
                         voucher.Campanha.TipoBeneficio.UnidadeValor,
                         voucher.Campanha.ValorBeneficio,
-                        valorTotal);
+                        valorTotal,
+                        voucher.Campanha.ValorMaximoDesconto);
                     transacao.VoucherId = voucher.Id;
                     transacao.ResultadoVoucher = ResultadosVoucher.Aprovado;
                     transacao.ValorDesconto = desconto;

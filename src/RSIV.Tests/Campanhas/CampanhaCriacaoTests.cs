@@ -59,6 +59,54 @@ public class CampanhaCriacaoTests : IDisposable
     }
 
     [Fact]
+    public async Task Criar_rejeita_campanha_com_data_fim_anterior_a_hoje()
+    {
+        var request = Nova() with
+        {
+            DataInicio = DateTime.UtcNow.Date.AddDays(-10),
+            DataFim = DateTime.UtcNow.Date.AddDays(-1)
+        };
+
+        var erro = await Assert.ThrowsAsync<ValidacaoException>(() => _service.CriarAsync(request, _usuarioId));
+
+        Assert.Equal("DATA_FIM_NO_PASSADO", erro.Erros[0].Codigo);
+    }
+
+    [Fact]
+    public async Task Criar_aceita_inicio_no_passado_com_fim_a_partir_de_hoje()
+    {
+        var request = Nova() with
+        {
+            DataInicio = DateTime.UtcNow.Date.AddDays(-10),
+            DataFim = DateTime.UtcNow.Date
+        };
+
+        var campanha = await _service.CriarAsync(request, _usuarioId);
+
+        Assert.Equal(request.DataFim, campanha.DataFim);
+    }
+
+    [Fact]
+    public async Task Criar_guarda_o_valor_maximo_de_desconto()
+    {
+        var campanha = await _service.CriarAsync(Nova() with { ValorMaximoDesconto = 200m }, _usuarioId);
+
+        Assert.Equal(200m, campanha.ValorMaximoDesconto);
+        Assert.Equal(200m, (await _db.Campanhas.SingleAsync(c => c.Id == campanha.Id)).ValorMaximoDesconto);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public async Task Criar_rejeita_valor_maximo_de_desconto_nao_positivo(int valor)
+    {
+        var erro = await Assert.ThrowsAsync<ValidacaoException>(
+            () => _service.CriarAsync(Nova() with { ValorMaximoDesconto = valor }, _usuarioId));
+
+        Assert.Equal("VALOR_MAXIMO_DESCONTO_INVALIDO", erro.Erros[0].Codigo);
+    }
+
+    [Fact]
     public async Task Criar_rejeita_desconto_percentual_acima_de_100()
     {
         var erro = await Assert.ThrowsAsync<ValidacaoException>(

@@ -13,6 +13,8 @@ public class Campanha
     public Guid TipoBeneficioId { get; set; }
     // Quanto a campanha concede: porcentagem (PERCENTUAL) ou valor em moeda (MONETARIO), conforme Tipo_Beneficio.unidade_valor.
     public decimal? ValorBeneficio { get; set; }
+    // Teto do desconto em moeda: evita que um percentual (ex.: 20%) gere um desconto exagerado em compras de valor alto. Nulo = sem teto.
+    public decimal? ValorMaximoDesconto { get; set; }
     public string Status { get; set; } = null!;
     public Guid? GestorId { get; set; }
     public DateTime? DataDecisao { get; set; }

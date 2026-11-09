@@ -24,6 +24,8 @@ public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? vali
         var nome = request.Nome?.Trim() ?? string.Empty;
         ValidarNome(nome);
         ValidarPeriodo(request.DataInicio, request.DataFim);
+        ValidarFimNaoVencido(request.DataFim);
+        ValidarValorMaximoDesconto(request.ValorMaximoDesconto);
         request = request with { LojaIds = request.LojaIds ?? [], CanalIds = request.CanalIds ?? [] };
         var tipoBeneficio = await ObterTipoBeneficioAsync(request.TipoBeneficioId);
         ValidarValorBeneficio(request.ValorBeneficio, tipoBeneficio.UnidadeValor);
@@ -40,6 +42,7 @@ public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? vali
             GrupoId = request.GrupoLojasId,
             TipoBeneficioId = request.TipoBeneficioId,
             ValorBeneficio = request.ValorBeneficio,
+            ValorMaximoDesconto = request.ValorMaximoDesconto,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -117,6 +120,9 @@ public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? vali
         if (request.Nome is not null)
             ValidarNome(request.Nome.Trim());
         ValidarPeriodo(request.DataInicio ?? campanha.DataInicio, request.DataFim ?? campanha.DataFim);
+        if (request.DataFim is { } novoFim && novoFim != campanha.DataFim)
+            ValidarFimNaoVencido(novoFim);
+        ValidarValorMaximoDesconto(request.ValorMaximoDesconto);
 
         var tipoFinal = await ObterTipoBeneficioAsync(request.TipoBeneficioId ?? campanha.TipoBeneficioId);
         ValidarValorBeneficio(request.ValorBeneficio ?? campanha.ValorBeneficio, tipoFinal.UnidadeValor);
@@ -141,6 +147,8 @@ public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? vali
         if (request.TipoBeneficioId is not null) campanha.TipoBeneficioId = request.TipoBeneficioId.Value;
         if (request.ValorBeneficio is not null)
             campanha.ValorBeneficio = request.ValorBeneficio;
+        if (request.ValorMaximoDesconto is not null)
+            campanha.ValorMaximoDesconto = request.ValorMaximoDesconto;
         campanha.GrupoId = grupoIdFinal;
 
         if (request.TipoBeneficioId is not null)
@@ -314,7 +322,8 @@ public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? vali
             campanha.CreatedAt,
             campanha.UpdatedAt ?? campanha.CreatedAt,
             campanha.ValorBeneficio,
-            campanha.JustificativaRejeicao
+            campanha.JustificativaRejeicao,
+            campanha.ValorMaximoDesconto
         );
     }
 
@@ -331,6 +340,25 @@ public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? vali
         if (fim < inicio)
             throw new ValidacaoException("PERIODO_INVALIDO",
                 "A data de fim não pode ser anterior à data de início.", "dataFim");
+    }
+
+    // O início pode ser anterior a hoje, mas o fim não: criar uma campanha já vencida não faz sentido.
+    private static void ValidarFimNaoVencido(DateTime fim)
+    {
+        if (fim.Date < DateTime.UtcNow.Date)
+            throw new ValidacaoException("DATA_FIM_NO_PASSADO",
+                "A data de fim não pode ser anterior a hoje: a campanha já nasceria vencida.", "dataFim");
+    }
+
+    private static void ValidarValorMaximoDesconto(decimal? valorMaximo)
+    {
+        if (valorMaximo is <= 0)
+            throw new ValidacaoException("VALOR_MAXIMO_DESCONTO_INVALIDO",
+                "O valor máximo de desconto deve ser maior que zero.", "valorMaximoDesconto");
+
+        if (valorMaximo is >= 1_000_000_000_000m)
+            throw new ValidacaoException("VALOR_MAXIMO_DESCONTO_INVALIDO",
+                "O valor máximo de desconto excede o limite permitido.", "valorMaximoDesconto");
     }
 
     private static void ValidarValorBeneficio(decimal? valor, string? unidadeValor)
