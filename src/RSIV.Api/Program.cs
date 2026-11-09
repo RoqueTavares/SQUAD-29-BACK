@@ -8,6 +8,7 @@ using RSIV.Application.CamposParametro;
 using RSIV.Application.Canais;
 using RSIV.Application.Clientes;
 using RSIV.Application.Campanhas;
+using RSIV.Application.Canais;
 using RSIV.Application.GruposLojas;
 using RSIV.Application.Lojas;
 using RSIV.Application.Solicitacoes;
