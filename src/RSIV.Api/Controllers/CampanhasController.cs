@@ -109,6 +109,15 @@ public class CampanhasController(
         return Ok(campanha);
     }
 
+    [HttpPost("{id:guid}/reativar")]
+    [RequerPermissao(Permissoes.CampanhasEditar)]
+    public async Task<IActionResult> Reativar(Guid id)
+    {
+        var campanha = await campanhaService.ReativarAsync(id) ?? throw CampanhaNaoEncontrada();
+        await logOperacao.RegistrarAsync(OperacaoLog.CampanhaAtivada, "Campanha", id, UsuarioLogadoId(), campanha.Nome);
+        return Ok(campanha);
+    }
+
     [HttpPost("{id:guid}/reenviar")]
     [RequerPermissao(Permissoes.CampanhasEnviarAprovacao)]
     public async Task<IActionResult> Reenviar(Guid id)

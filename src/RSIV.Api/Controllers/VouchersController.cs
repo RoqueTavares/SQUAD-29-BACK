@@ -41,6 +41,12 @@ public class VouchersController(
     public async Task<IActionResult> ObterPorCodigo(string codigo, CancellationToken ct)
         => Ok(await consulta.ObterPorCodigoAsync(codigo, ct));
 
+    // Histórico de mudanças de status do voucher, com o nome de quem alterou quando houve usuário.
+    [HttpGet("vouchers/{codigo}/historico")]
+    [RequerPermissao(Permissoes.VouchersVer)]
+    public async Task<IActionResult> Historico(string codigo, CancellationToken ct)
+        => Ok(await consulta.ObterHistoricoAsync(codigo, ct));
+
     // B27: pré-checagem da aplicação do voucher, sem resgatar nem alterar o status.
     // A chave de API do sistema de vendas pode chamar esta rota (B25).
     [HttpPost("vouchers/validar")]

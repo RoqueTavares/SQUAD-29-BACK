@@ -52,6 +52,16 @@ public class VoucherStatusService(AppDbContext db) : IVoucherStatusService
                 DataAlteracao = agora,
                 Observacao = "Expirado automaticamente pelo sistema."
             });
+            db.LogsOperacao.Add(new RSIV.Domain.Comum.LogOperacao
+            {
+                Id = Guid.NewGuid(),
+                Operacao = RSIV.Domain.Comum.OperacaoLog.VoucherExpirado,
+                Entidade = "Voucher",
+                EntidadeId = id,
+                UsuarioId = null,
+                DataOperacao = agora,
+                Detalhes = "Expirado automaticamente pelo sistema."
+            });
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             expirados++;

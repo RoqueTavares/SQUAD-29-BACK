@@ -19,10 +19,12 @@ A saída mostra cada passo e o status HTTP de cada chamada.
 
 | Teste | O que cobre | Situação |
 |---|---|---|
-| `Admin_solicita_gestor_aprova_..._admin_ve_desempenho_e_historico` | Fluxo completo do card (passos 0 a 6) | `Skip` até os bloqueios D1–D3 serem resolvidos |
+| `Admin_solicita_gestor_aprova_..._admin_ve_desempenho_e_historico` | Fluxo completo do card (passos 0 a 6) | Habilitado (Skip removido) — rodar e registrar o resultado abaixo |
 | `TrechoCompraGeracaoEUso.Cliente_compra_voucher_e_gerado_e_o_cliente_usa_sem_intervencao_no_banco` | Passos 3 a 5, com as campanhas publicadas do seed de demonstração (`Seed:DadosDemonstracao`) | Roda e passa |
 
-Quando D1–D3 forem resolvidos, remova o `Skip`. O teste já descreve o comportamento esperado.
+O `Skip` foi removido: o backend agora cria a Solicitação de Publicação ao criar a campanha, expõe
+`GET /api/v1/campanhas/{id}/desempenho` e `GET /api/v1/logs`, e grava log de voucher gerado, utilizado e expirado.
+O resultado da primeira execução completa deve ser registrado na seção "Resultado" abaixo.
 
 ## Roteiro
 
@@ -35,7 +37,7 @@ Quando D1–D3 forem resolvidos, remova o `Skip`. O teste já descreve o comport
 | 4 | — | `GET /api/v1/clientes/{id}/vouchers` (até 5 s) | Voucher da campanha, `Disponível` |
 | 5 | Admin (caixa) | `POST /api/v1/transacoes` de R$ 200 com o voucher; `GET /api/v1/vouchers/{codigo}` | `aceito`, desconto 20, final 180; voucher `Utilizado` |
 | 6a | Admin | `GET /api/v1/campanhas/{id}/desempenho` | 1 gerado, 1 utilizado, 1 cliente contemplado |
-| 6b | Admin / Gestor | `GET /api/v1/logs-operacoes` | Operações da campanha e do voucher, com data, tipo e responsável, da mais recente para a mais antiga; Gestor recebe 403 |
+| 6b | Admin / Gestor | `GET /api/v1/logs` | Operações da campanha e do voucher, com data, tipo e responsável, da mais recente para a mais antiga; Gestor recebe 403 |
 
 ## Resultado — execução de 06/11/2026
 

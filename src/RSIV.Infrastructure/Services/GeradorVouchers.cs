@@ -105,6 +105,16 @@ public class GeradorVouchers(
             DataAlteracao = agora,
             Observacao = $"Gerado pela compra {transacao.Id} (campanha {campanha.Nome})."
         });
+        db.LogsOperacao.Add(new RSIV.Domain.Comum.LogOperacao
+        {
+            Id = Guid.NewGuid(),
+            Operacao = RSIV.Domain.Comum.OperacaoLog.VoucherGerado,
+            Entidade = "Voucher",
+            EntidadeId = voucherId,
+            UsuarioId = null,
+            DataOperacao = agora,
+            Detalhes = codigo
+        });
 
         try
         {

@@ -214,6 +214,28 @@ public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? vali
         return await ToResponseAsync(campanha);
     }
 
+    public async Task<CampanhaResponse?> ReativarAsync(Guid id)
+    {
+        var campanha = await db.Campanhas.FindAsync(id);
+        if (campanha is null) return null;
+
+        if (campanha.Status != StatusCampanha.Inativa)
+            throw new ConflitoException("CAMPANHA_NAO_INATIVA",
+                $"Somente campanhas inativas podem ser reativadas. Status atual: '{campanha.Status}'.");
+
+        if (campanha.DataPublicacao is null)
+            throw new ConflitoException("CAMPANHA_NAO_PUBLICADA", "Somente campanhas publicadas podem ser reativadas.");
+
+        if (DateTime.UtcNow.Date > campanha.DataFim.Date)
+            throw new ConflitoException("CAMPANHA_ENCERRADA",
+                "A campanha já terminou e não pode ser reativada. Crie uma nova campanha.");
+
+        campanha.Status = StatusCampanha.Aprovada;
+        campanha.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return await ToResponseAsync(campanha);
+    }
+
     public async Task<CampanhaResponse?> ReenviarAsync(Guid id, Guid solicitanteId)
     {
         var campanha = await db.Campanhas.FindAsync(id);

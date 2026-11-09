@@ -50,7 +50,7 @@ public class LogOperacaoService(AppDbContext db) : ILogOperacaoService, ILogCons
             .OrderByDescending(l => l.DataOperacao)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(l => new LogOperacaoResponse(l.Id, l.Operacao, l.Entidade, l.EntidadeId, l.UsuarioId, l.DataOperacao, l.Detalhes))
+            .Select(l => new LogOperacaoResponse(l.Id, l.Operacao, l.Entidade, l.EntidadeId, l.UsuarioId, l.Usuario != null ? l.Usuario.Nome : null, l.DataOperacao, l.Detalhes))
             .ToListAsync(ct);
 
         return new PagedResult<LogOperacaoResponse>(itens, total, page, pageSize);
