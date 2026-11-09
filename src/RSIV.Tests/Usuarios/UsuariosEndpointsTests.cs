@@ -64,7 +64,7 @@ public class UsuariosEndpointsTests(ApiFactory factory) : IClassFixture<ApiFacto
     public async Task Criar_com_perfil_inexistente_retorna_400_no_campo_perfil()
     {
         var resposta = await Administrador().PostAsJsonAsync("/api/v1/usuarios",
-            new { nome = "Cliente", email = "cliente@rsiv.com", senha = "senha-segura-123", perfil = "Cliente" });
+            new { nome = "Fulano", email = "fulano@rsiv.com", senha = "senha-segura-123", perfil = "Inexistente" });
 
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
         Assert.Contains(await RespostaErro.LerErrosAsync(resposta), e => e.Campo() == "perfil");

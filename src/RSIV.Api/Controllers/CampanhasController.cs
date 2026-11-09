@@ -22,6 +22,7 @@ public class CampanhasController(
     ICampanhaService campanhaService,
     ICampanhaPublicacaoValidator publicacaoValidator,
     ICampanhaVouchersService vouchersService,
+    ICampanhaDesempenhoService desempenhoService,
     ILogOperacaoService logOperacao) : ControllerBase
 {
     [HttpPost]
@@ -98,6 +99,38 @@ public class CampanhasController(
         await logOperacao.RegistrarAsync("CAMPANHA_EXCLUIDA", "Campanha", id, UsuarioLogadoId());
         return NoContent();
     }
+
+    [HttpPost("{id:guid}/inativar")]
+    [RequerPermissao(Permissoes.CampanhasEditar)]
+    public async Task<IActionResult> Inativar(Guid id)
+    {
+        var campanha = await campanhaService.InativarAsync(id) ?? throw CampanhaNaoEncontrada();
+        await logOperacao.RegistrarAsync(OperacaoLog.CampanhaInativada, "Campanha", id, UsuarioLogadoId(), campanha.Nome);
+        return Ok(campanha);
+    }
+
+    [HttpPost("{id:guid}/reenviar")]
+    [RequerPermissao(Permissoes.CampanhasEnviarAprovacao)]
+    public async Task<IActionResult> Reenviar(Guid id)
+    {
+        var solicitante = UsuarioLogadoId()
+            ?? throw new NaoAutenticadoException("TOKEN_INVALIDO", "Token sem identificação do usuário.");
+        var campanha = await campanhaService.ReenviarAsync(id, solicitante) ?? throw CampanhaNaoEncontrada();
+        await logOperacao.RegistrarAsync(OperacaoLog.CampanhaReenviada, "Campanha", id, solicitante, campanha.Nome);
+        return Ok(campanha);
+    }
+
+    [HttpGet("{id:guid}/desempenho")]
+    [RequerPermissao(Permissoes.CampanhasVer)]
+    public async Task<IActionResult> Desempenho(Guid id, CancellationToken ct)
+        => Ok(await desempenhoService.ObterDesempenhoAsync(id, ct));
+
+    // Agregado de vouchers (por status, taxa de utilização, desconto concedido) e ranking de campanhas.
+    [HttpGet("desempenho-resumo")]
+    [RequerPermissao(Permissoes.CampanhasVer)]
+    public async Task<IActionResult> DesempenhoResumo(
+        [FromQuery] DateTime? de = null, [FromQuery] DateTime? ate = null, CancellationToken ct = default)
+        => Ok(await desempenhoService.ObterResumoAsync(de, ate, ct));
 
     private Guid? UsuarioLogadoId()
     {

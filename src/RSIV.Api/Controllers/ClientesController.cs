@@ -35,8 +35,23 @@ public class ClientesController(IClienteService clienteService) : ControllerBase
             : Ok(cliente);
     }
 
+    // Busca por CPF (ex.: Nova venda): ?cpf=00000000000. Aceita máscara; 404 quando não cadastrado.
+    [HttpGet]
+    [RequerPermissao(Permissoes.ClientesGerenciar, Permissoes.VendasRegistrar)]
+    public async Task<IActionResult> ObterPorCpf([FromQuery] string? cpf)
+    {
+        var digitos = SomenteDigitos(cpf);
+        if (digitos.Length != 11)
+            return BadRequest(Erro("CPF_INVALIDO", "Informe o CPF com 11 dígitos.", "cpf"));
+
+        var cliente = await clienteService.ObterPorCpfAsync(digitos);
+        return cliente is null
+            ? NotFound(Erro("CLIENTE_NAO_ENCONTRADO", "Cliente não encontrado."))
+            : Ok(cliente);
+    }
+
     [HttpGet("{id:guid}")]
-    [RequerPermissao(Permissoes.ClientesGerenciar)]
+    [RequerPermissao(Permissoes.ClientesGerenciar, Permissoes.VendasRegistrar)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var cliente = await clienteService.ObterPorIdAsync(id);

@@ -115,4 +115,36 @@ public class DadosDemonstracaoSeederTests
         Assert.Contains(DadosDemonstracaoSeeder.CampanhaCategoriaId, campanhas);
         Assert.DoesNotContain(DadosDemonstracaoSeeder.CampanhaValorMinimoId, campanhas);
     }
+
+    [Fact]
+    public async Task Nao_cria_nada_quando_o_banco_ja_tem_campanhas_de_outra_origem()
+    {
+        await using var db = CenarioVendas.NovoBanco();
+        await CenarioVendas.SemearAsync(db);
+
+        await ExecutarAsync(db);
+
+        Assert.Equal(1, await db.Campanhas.CountAsync());
+        Assert.Empty(db.Vouchers);
+    }
+
+    [Fact]
+    public async Task Nao_duplica_quando_ja_existem_vouchers_com_prefixo_DEMO()
+    {
+        await using var db = CenarioVendas.NovoBanco();
+        var cenario = await CenarioVendas.SemearAsync(db);
+        db.Campanhas.RemoveRange(db.Campanhas);
+        await db.SaveChangesAsync();
+        db.Vouchers.Add(new Voucher
+        {
+            Id = Guid.NewGuid(), Codigo = "DEMO-DESC10", CampanhaId = cenario.CampanhaId, ClienteId = cenario.ClienteId,
+            Status = StatusVoucher.Disponivel, DataGeracao = DateTime.UtcNow, CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        await ExecutarAsync(db);
+
+        Assert.Empty(db.Campanhas);
+        Assert.Equal(1, await db.Vouchers.CountAsync());
+    }
 }

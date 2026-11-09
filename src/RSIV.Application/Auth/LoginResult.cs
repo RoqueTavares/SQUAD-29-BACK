@@ -6,7 +6,8 @@ public record UsuarioAutenticado(
     string Email,
     string Perfil,
     IReadOnlyList<string> Permissoes,
-    string? PerfilAcessoNome = null);
+    string? PerfilAcessoNome = null,
+    Guid? ClienteId = null);
 
 public record LoginResult(UsuarioAutenticado Usuario, DateTime AccessTokenExpiraEm);
 

@@ -13,5 +13,6 @@ public record UsuarioResponse(
     bool Ativo,
     Guid? PerfilAcessoId,
     string? PerfilAcessoNome,
-    IReadOnlyList<string> Permissoes
+    IReadOnlyList<string> Permissoes,
+    Guid? ClienteId = null
 );

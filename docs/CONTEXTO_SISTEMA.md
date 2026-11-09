@@ -72,7 +72,8 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
 - **`Solicitacao_Publicacao`**: fluxo de aprovação da campanha. Referencia o `Usuario`
   solicitante e o `Usuario` analista (gestor). Controla o `status` da campanha antes de
   ela se tornar pública.
-- **`Usuario`**: pertence a um grupo/perfil (`grupo_id`, `perfil`, `perfil_acesso_id`).
+- **`Usuario`**: pertence a um grupo/perfil (`grupo_id`, `perfil`, `perfil_acesso_id`). Usuários do
+  portal do cliente têm `perfil = 'Cliente'` e `cliente_id` (FK → `Cliente`, único; ver seção 7).
 - **`Perfil_Acesso`**: perfil personalizado com lista de permissões (ver seção 7).
 
 ### Consumo (lado do cliente)
@@ -103,7 +104,9 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
    (via `Campanha_Loja`/`Campanha_Canal`) e define **regras** (`Campanha_Regra` +
    `Campo_Parametro` para os campos dinâmicos).
 2. A campanha passa por aprovação: uma **`Solicitacao_Publicacao`** é criada, e um
-   gestor (usuário analista) aprova ou rejeita.
+   gestor (usuário analista) aprova ou rejeita. Administrador, Gestor e perfis com `campanhas.aprovar`
+   podem decidir (e veem todas as solicitações); a decisão exige restrições e ao menos uma regra válidas
+   (pendências voltam em 400 como lista `erros[{campo,codigo,mensagem}]`).
 3. Uma vez pública, a campanha pode gerar/validar **vouchers** conforme suas regras.
 4. No **Serviço de Vendas**, ao registrar uma **`Transacao_Compra`**, o sistema monta um
    `ContextoTransacao` com os dados da compra e envia ao **`MotorDeRegras`**.
@@ -163,9 +166,9 @@ mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
 
 ## 7. Usuários, perfis de acesso e permissões
 
-- **Perfis de sistema** (em código, imutáveis): `Administrador` (todas as permissões) e `Gestor`
-  (campanhas, aprovação, vouchers, vendas e clientes). `Usuario.perfil` guarda `Administrador`,
-  `Gestor` ou `Personalizado`.
+- **Perfis de sistema** (em código, imutáveis): `Administrador` (todas as permissões), `Gestor`
+  (campanhas, aprovação, vouchers, vendas e clientes) e `Cliente` (somente `meus_vouchers.ver`).
+  `Usuario.perfil` guarda `Administrador`, `Gestor`, `Personalizado` ou `Cliente`.
 - **`Perfil_Acesso`** (tabela nova): perfis personalizados criados por quem tem `usuarios.gerenciar`.
   Campos: `id` (uuid), `nome` (único), `descricao`, `permissoes` (`text[]` com códigos do catálogo),
   `created_at`, `updated_at`. `Usuario.perfil_acesso_id` (FK, nulo) aponta para ele e é obrigatório
@@ -173,7 +176,9 @@ mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
 - **Catálogo de permissões** (`RSIV.Domain.Seguranca.Permissoes`, formato `recurso.acao`):
   `campanhas.ver|criar|editar|excluir|enviar_aprovacao|aprovar`, `vouchers.ver|validar|cancelar`,
   `vendas.registrar`, `clientes.gerenciar`, `lojas.gerenciar`, `canais.gerenciar`, `tipos.gerenciar`,
-  `logs.ver`, `usuarios.gerenciar`. Chave de API (`Aplicacao`): `vendas.registrar` e `vouchers.validar`.
+  `logs.ver`, `usuarios.gerenciar`, `meus_vouchers.ver` (exclusiva do perfil `Cliente`; não aparece em
+  `GET /api/v1/permissoes` nem entra em perfis personalizados). Chave de API (`Aplicacao`):
+  `vendas.registrar` e `vouchers.validar`.
 - **Aplicação**: o JWT leva uma claim `permissao` por permissão efetiva, e a cada requisição a API
   recarrega papel e permissões do banco (mudança de perfil, desativação ou exclusão valem na hora).
   Controllers usam `[RequerPermissao(Permissoes.X)]` (policy dinâmica `perm:<codigo>`); os papéis
@@ -187,6 +192,38 @@ mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
   senha e desativar revogam os refresh tokens; senha com 8 a 128 caracteres (BCrypt).
 - **Rastreabilidade**: `Log_Operacao` registra `USUARIO_CRIADO|ATUALIZADO|DESATIVADO|EXCLUIDO|SENHA_REDEFINIDA`
   e `PERFIL_ACESSO_CRIADO|ATUALIZADO|EXCLUIDO` (entidades `Usuario` e `PerfilAcesso`; nunca a senha).
+
+### Portal do cliente (perfil `Cliente`)
+- **Login**: o mesmo `POST /api/v1/auth/login`. `Usuario.cliente_id` (FK nula → `Cliente`, índice único
+  parcial `ux_usuario_cliente_id`) é obrigatório exatamente quando `perfil = 'Cliente'`
+  (`ck_usuario_cliente`); um cliente tem no máximo um usuário. `/auth/login` e `/auth/me` devolvem
+  `perfil`, `permissoes` e `clienteId`; o JWT leva a claim `cliente_id` (recarregada do banco a cada requisição).
+- **Criação**: `POST /api/v1/usuarios` com `perfil: "Cliente"` e `clienteId` (sem `grupoId` nem `perfilAcessoId`).
+  Quem tem `usuarios.gerenciar` pode conceder (é o perfil de menor privilégio). O perfil de um usuário
+  Cliente não muda depois, e ninguém vira Cliente por edição.
+- **Rotas** (`meus_vouchers.ver`): `GET /api/v1/meus-vouchers?status&page&pageSize` e
+  `GET /api/v1/meus-vouchers/{codigo}`. O cliente é sempre o do token (nunca um parâmetro, sem IDOR);
+  voucher de outro cliente responde 404. Mesmo formato de `/clientes/{id}/vouchers`
+  (`VoucherResumoResponse` paginado; `Expirado` derivado). O perfil Cliente recebe 403 em qualquer outra rota.
+
+### Ciclo da campanha e desempenho
+- `POST /api/v1/campanhas/{id}/inativar` (`campanhas.editar`): `Aprovada`/`Ativa` → `Inativa` (409 em
+  outro estado). Vouchers já emitidos seguem as regras atuais de validade; `Log_Operacao` `CAMPANHA_INATIVADA`.
+- `POST /api/v1/campanhas/{id}/reenviar` (`campanhas.enviar_aprovacao`): `Rejeitada` → `Aguardando análise`,
+  cria nova `Solicitacao_Publicacao` (histórico anterior preservado), limpa `justificativa_rejeicao`,
+  `data_decisao` e `gestor_id`, e revalida as pendências de publicação (400 com a lista). `CAMPANHA_REENVIADA`.
+- `GET /api/v1/campanhas/{id}/desempenho` e `GET /api/v1/campanhas/desempenho-resumo?de&ate`
+  (`campanhas.ver`): vouchers por status (com `Expirado` derivado), taxa de utilização, clientes
+  contemplados, desconto total concedido (soma de `Transacao_Compra.valor_desconto` com voucher),
+  `topCampanhas` (5) e `porCampanha`. `de`/`ate` filtram a geração do voucher e a data da compra (`ate` inclusivo).
+
+### Leituras para a Nova venda e grupos de lojas
+- Leitura (GET) de lojas, canais, grupos de lojas, tipos de benefício/regra e campos-parâmetro também aceita
+  `vendas.registrar`; escrita exige a permissão `*.gerenciar`. `GET /api/v1/clientes?cpf=` (com ou sem máscara)
+  e `GET /api/v1/clientes/{id}` aceitam `clientes.gerenciar` ou `vendas.registrar`.
+- `Grupo_Lojas`: CRUD completo (`/api/v1/grupos-lojas`), nome único (sem distinguir caixa, 409), máx. 200
+  caracteres, exclusão com 409 se houver lojas, campanhas ou usuários; registra `GRUPO_LOJAS_*` em `Log_Operacao`.
+- `DadosDemonstracaoSeeder` (`Seed:DadosDemonstracao=true`) só roda em banco sem campanhas e sem vouchers `DEMO-*`.
 
 ## 8. O que ainda está em aberto
 

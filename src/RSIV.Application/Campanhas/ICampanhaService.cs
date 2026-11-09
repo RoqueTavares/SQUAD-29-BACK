@@ -10,4 +10,10 @@ public interface ICampanhaService
     Task<CampanhaResponse?> ObterPorIdAsync(Guid id);
     Task<CampanhaResponse?> AtualizarAsync(Guid id, AtualizarCampanhaRequest request);
     Task<bool> ExcluirAsync(Guid id);
+
+    // Aprovada/Ativa → Inativa. Vouchers já emitidos seguem as regras atuais de validade; nenhum novo é gerado.
+    Task<CampanhaResponse?> InativarAsync(Guid id);
+
+    // Rejeitada → Aguardando análise, com nova Solicitacao_Publicacao. Revalida as pendências de publicação.
+    Task<CampanhaResponse?> ReenviarAsync(Guid id, Guid solicitanteId);
 }

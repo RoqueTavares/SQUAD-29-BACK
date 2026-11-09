@@ -143,8 +143,8 @@ public class PermissoesServiceTests
 
         var lista = await Perfis.ListarAsync();
 
-        Assert.Equal(["Administrador", "Gestor", "Caixa"], lista.Select(p => p.Nome));
-        Assert.All(lista.Take(2), p => Assert.True(p.Sistema));
+        Assert.Equal(["Administrador", "Gestor", "Cliente", "Caixa"], lista.Select(p => p.Nome));
+        Assert.All(lista.Take(3), p => Assert.True(p.Sistema));
         Assert.Equal(1, lista.Single(p => p.Nome == "Gestor").TotalUsuarios);
         Assert.Equal(1, lista.Single(p => p.Nome == "Caixa").TotalUsuarios);
     }
@@ -362,7 +362,9 @@ public class PermissoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiFac
 
         Assert.Equal(HttpStatusCode.OK, admin.StatusCode);
         var catalogo = await admin.Content.ReadFromJsonAsync<JsonElement>();
+        // meus_vouchers.ver é exclusiva do perfil de sistema Cliente e não aparece para perfis personalizados.
         Assert.Equal(Permissoes.Todas.Count, catalogo.GetArrayLength());
+        Assert.DoesNotContain(catalogo.EnumerateArray(), p => p.GetProperty("codigo").GetString() == Permissoes.MeusVouchersVer);
         Assert.Equal(HttpStatusCode.Forbidden, gestor.StatusCode);
     }
 

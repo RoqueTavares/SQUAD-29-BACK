@@ -23,7 +23,7 @@ public class CanaisController(ICanalService canalService) : ControllerBase
     }
 
     [HttpGet]
-    [RequerPermissao(Permissoes.CanaisGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
+    [RequerPermissao(Permissoes.CanaisGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer, Permissoes.VendasRegistrar)]
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10)
@@ -32,7 +32,7 @@ public class CanaisController(ICanalService canalService) : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [RequerPermissao(Permissoes.CanaisGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
+    [RequerPermissao(Permissoes.CanaisGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer, Permissoes.VendasRegistrar)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var canal = await canalService.ObterPorIdAsync(id);

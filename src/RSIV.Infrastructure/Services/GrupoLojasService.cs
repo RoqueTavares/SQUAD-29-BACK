@@ -14,13 +14,7 @@ public class GrupoLojasService(AppDbContext db) : IGrupoLojasService
 
     public async Task<GrupoLojasResponse> CriarAsync(CriarGrupoLojasRequest request)
     {
-        var nome = request.Nome.Trim();
-
-        if (nome.Length == 0)
-            throw new ValidacaoException(
-                "CAMPO_INVALIDO",
-                "O nome é obrigatório.",
-                "nome");
+        var nome = await NomeValidoAsync(request.Nome, idIgnorado: null);
 
         var agora = DateTime.UtcNow;
 
@@ -76,15 +70,7 @@ public class GrupoLojasService(AppDbContext db) : IGrupoLojasService
 
         if (request.Nome is not null)
         {
-            var nome = request.Nome.Trim();
-
-            if (nome.Length == 0)
-                throw new ValidacaoException(
-                    "CAMPO_INVALIDO",
-                    "O nome é obrigatório.",
-                    "nome");
-
-            grupo.Nome = nome;
+            grupo.Nome = await NomeValidoAsync(request.Nome, idIgnorado: id);
         }
 
         grupo.UpdatedAt = DateTime.UtcNow;
@@ -118,6 +104,22 @@ public class GrupoLojasService(AppDbContext db) : IGrupoLojasService
         await db.SaveChangesAsync();
 
         return true;
+    }
+
+    private async Task<string> NomeValidoAsync(string? entrada, Guid? idIgnorado)
+    {
+        var nome = entrada?.Trim() ?? string.Empty;
+
+        if (nome.Length == 0)
+            throw new ValidacaoException("CAMPO_INVALIDO", "O nome é obrigatório.", "nome");
+        if (nome.Length > 200)
+            throw new ValidacaoException("CAMPO_INVALIDO", "O nome deve ter no máximo 200 caracteres.", "nome");
+
+        var minusculo = nome.ToLower();
+        if (await db.GruposLojas.AnyAsync(g => g.Id != idIgnorado && g.Nome.ToLower() == minusculo))
+            throw new ConflitoException("GRUPO_NOME_DUPLICADO", "Já existe um grupo de lojas com este nome.", "nome");
+
+        return nome;
     }
 
     private static GrupoLojasResponse ToResponse(GrupoLojas grupo) =>

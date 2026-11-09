@@ -16,5 +16,6 @@ public record CampanhaResponse(
     SituacaoCampanha Situacao,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    decimal? ValorBeneficio
+    decimal? ValorBeneficio,
+    string? JustificativaRejeicao = null
 );

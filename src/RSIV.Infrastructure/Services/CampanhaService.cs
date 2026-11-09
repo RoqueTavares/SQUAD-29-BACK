@@ -9,7 +9,7 @@ using RSIV.Infrastructure.Data;
 
 namespace RSIV.Infrastructure.Services;
 
-public class CampanhaService(AppDbContext db) : ICampanhaService
+public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? validadorPublicacao = null) : ICampanhaService
 {
     private const int TamanhoMaximoPagina = 100;
 
@@ -195,6 +195,61 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         return true;
     }
 
+    public async Task<CampanhaResponse?> InativarAsync(Guid id)
+    {
+        var campanha = await db.Campanhas.FindAsync(id);
+        if (campanha is null) return null;
+
+        if (campanha.Status == StatusCampanha.Inativa)
+            throw new ConflitoException("CAMPANHA_JA_INATIVA", "A campanha já está inativa.");
+
+        if (campanha.DataPublicacao is null
+            || (campanha.Status != StatusCampanha.Aprovada && campanha.Status != StatusCampanha.Ativa))
+            throw new ConflitoException("CAMPANHA_NAO_PUBLICADA",
+                $"Somente campanhas publicadas podem ser inativadas. Status atual: '{campanha.Status}'.");
+
+        campanha.Status = StatusCampanha.Inativa;
+        campanha.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        return await ToResponseAsync(campanha);
+    }
+
+    public async Task<CampanhaResponse?> ReenviarAsync(Guid id, Guid solicitanteId)
+    {
+        var campanha = await db.Campanhas.FindAsync(id);
+        if (campanha is null) return null;
+
+        if (campanha.Status != StatusCampanha.Rejeitada)
+            throw new ConflitoException("CAMPANHA_NAO_REJEITADA",
+                $"Somente campanhas rejeitadas podem ser reenviadas. Status atual: '{campanha.Status}'.");
+
+        if (!await db.Usuarios.AnyAsync(u => u.Id == solicitanteId))
+            throw new NaoEncontradoException("USUARIO_NAO_ENCONTRADO", "Usuário solicitante não encontrado.");
+
+        var pendencias = await (validadorPublicacao ?? new CampanhaPublicacaoValidator(db)).ValidarAsync(id);
+        if (pendencias.Count > 0)
+            throw new ValidacaoException(pendencias);
+
+        var agora = DateTime.UtcNow;
+        campanha.Status = StatusCampanha.AguardandoAnalise;
+        campanha.JustificativaRejeicao = null;
+        campanha.DataDecisao = null;
+        campanha.GestorId = null;
+        campanha.UpdatedAt = agora;
+
+        db.SolicitacoesPublicacao.Add(new SolicitacaoPublicacao
+        {
+            Id = Guid.NewGuid(),
+            CampanhaId = id,
+            SolicitanteId = solicitanteId,
+            Status = StatusCampanha.AguardandoAnalise,
+            DataSolicitacao = agora
+        });
+
+        await db.SaveChangesAsync();
+        return await ToResponseAsync(campanha);
+    }
+
     private async Task<CampanhaResponse> ToResponseAsync(Campanha campanha) =>
         (await ToResponsesAsync([campanha]))[0];
 
@@ -236,7 +291,8 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             CalcularSituacao(campanha, DateTime.UtcNow.Date),
             campanha.CreatedAt,
             campanha.UpdatedAt ?? campanha.CreatedAt,
-            campanha.ValorBeneficio
+            campanha.ValorBeneficio,
+            campanha.JustificativaRejeicao
         );
     }
 

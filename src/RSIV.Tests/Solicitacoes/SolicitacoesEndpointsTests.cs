@@ -80,7 +80,7 @@ public class SolicitacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiF
     }
 
     [Fact]
-    public async Task Administrador_nao_detalha_solicitacao_alheia()
+    public async Task Administrador_detalha_solicitacao_de_outro_pois_decide_publicacoes()
     {
         var solicitacaoId = Guid.NewGuid();
         await factory.ExecutarNoBancoAsync(async db =>
@@ -118,7 +118,6 @@ public class SolicitacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiF
 
         var resposta = await outroAdmin.GetAsync($"/api/v1/solicitacoes/{solicitacaoId}");
 
-        Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
-        Assert.Equal("SOLICITACAO_NAO_ENCONTRADA", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
     }
 }

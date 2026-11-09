@@ -43,7 +43,6 @@ public class SolicitacoesController(
     [RequerPermissao(Permissoes.CampanhasAprovar)]
     public async Task<IActionResult> Aprovar(Guid id)
     {
-        GarantirSegregacaoDeFuncoes();
         await decisao.AprovarAsync(id, UsuarioLogadoId());
         await logOperacao.RegistrarAsync(OperacaoLog.CampanhaAprovada, "Solicitacao_Publicacao", id, UsuarioLogadoId());
         return Ok(await consulta.ObterPorIdAsync(id, EhGestor(), UsuarioLogadoId()));
@@ -53,20 +52,15 @@ public class SolicitacoesController(
     [RequerPermissao(Permissoes.CampanhasAprovar)]
     public async Task<IActionResult> Rejeitar(Guid id, [FromBody] RejeitarSolicitacaoRequest request)
     {
-        GarantirSegregacaoDeFuncoes();
         await decisao.RejeitarAsync(id, UsuarioLogadoId(), request);
         await logOperacao.RegistrarAsync(OperacaoLog.CampanhaRejeitada, "Solicitacao_Publicacao", id, UsuarioLogadoId());
         return Ok(await consulta.ObterPorIdAsync(id, EhGestor(), UsuarioLogadoId()));
     }
 
-    // Segregação de funções: o perfil Administrador (quem cadastra) não decide publicações, mesmo tendo a permissão.
-    private void GarantirSegregacaoDeFuncoes()
-    {
-        if (User.IsInRole(nameof(PerfilUsuario.Administrador)))
-            throw new AcessoNegadoException("ACESSO_NEGADO", "Administradores não aprovam nem rejeitam solicitações de publicação.");
-    }
-
-    private bool EhGestor() => User.IsInRole("Gestor") || User.IsInRole("GESTOR");
+    // Quem pode decidir publicações (Administrador, Gestor ou perfil com campanhas.aprovar) enxerga todas as solicitações.
+    private bool EhGestor() =>
+        User.IsInRole("Gestor") || User.IsInRole("GESTOR") || User.IsInRole(nameof(PerfilUsuario.Administrador))
+        || User.HasClaim(Permissoes.TipoClaim, Permissoes.CampanhasAprovar);
 
     private Guid UsuarioLogadoId()
     {

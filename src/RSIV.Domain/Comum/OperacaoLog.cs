@@ -10,6 +10,12 @@ public static class OperacaoLog
     public const string CampanhaRejeitada = "CAMPANHA_REJEITADA";
     public const string CampanhaAtivada = "CAMPANHA_ATIVADA";
     public const string CampanhaInativada = "CAMPANHA_INATIVADA";
+    public const string CampanhaReenviada = "CAMPANHA_REENVIADA";
+
+    // Grupos de lojas
+    public const string GrupoLojasCriado = "GRUPO_LOJAS_CRIADO";
+    public const string GrupoLojasAtualizado = "GRUPO_LOJAS_ATUALIZADO";
+    public const string GrupoLojasExcluido = "GRUPO_LOJAS_EXCLUIDO";
 
     // Vouchers
     public const string VoucherGerado = "VOUCHER_GERADO";

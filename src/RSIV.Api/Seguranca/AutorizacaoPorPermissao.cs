@@ -51,7 +51,7 @@ public sealed class PermissaoPolicyProvider(IOptions<AuthorizationOptions> optio
 
         var permissoes = policyName[RequerPermissaoAttribute.Prefixo.Length..]
             .Split('|', StringSplitOptions.RemoveEmptyEntries);
-        if (permissoes.Length == 0 || permissoes.Any(p => !Permissoes.Todas.Contains(p)))
+        if (permissoes.Length == 0 || permissoes.Any(p => !Permissoes.Conhecidas.Contains(p)))
             return Task.FromResult<AuthorizationPolicy?>(null);
 
         var policy = new AuthorizationPolicyBuilder()
