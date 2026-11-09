@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using RSIV.Application.Auth;
 using RSIV.Domain.Comum;
 using RSIV.Domain.Exceptions;
+using RSIV.Domain.Seguranca;
 using RSIV.Infrastructure.Data;
 
 namespace RSIV.Infrastructure.Services;
@@ -20,7 +21,7 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
     public async Task<SessaoAutenticada?> LoginAsync(LoginCommand command)
     {
         var email = EmailNormalizador.Normalizar(command.Email);
-        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == email);
+        var usuario = await db.Usuarios.Include(u => u.PerfilAcesso).FirstOrDefaultAsync(u => u.Email == email);
 
         // Confere a senha mesmo sem usuário, para o tempo de resposta não revelar quais e-mails existem.
         var senhaConfere = BCrypt.Net.BCrypt.Verify(command.Senha, usuario?.SenhaHash ?? HashFicticio);
@@ -36,7 +37,7 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
     public async Task<SessaoAutenticada> RenovarAsync(string refreshToken)
     {
         var token = await db.RefreshTokens
-            .Include(t => t.Usuario)
+            .Include(t => t.Usuario).ThenInclude(u => u.PerfilAcesso)
             .FirstOrDefaultAsync(t => t.TokenHash == HashDoToken(refreshToken))
             ?? throw SessaoInvalida();
 
@@ -70,7 +71,7 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
 
     public async Task<UsuarioAutenticado?> ObterUsuarioAsync(Guid usuarioId)
     {
-        var usuario = await db.Usuarios.AsNoTracking().FirstOrDefaultAsync(u => u.Id == usuarioId);
+        var usuario = await db.Usuarios.AsNoTracking().Include(u => u.PerfilAcesso).FirstOrDefaultAsync(u => u.Id == usuarioId);
         return usuario is null || !usuario.Ativo ? null : ParaUsuario(usuario);
     }
 
@@ -102,13 +103,14 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
-            new Claim(JwtRegisteredClaimNames.Email, usuario.Email),
-            new Claim(ClaimTypes.Role, usuario.Perfil),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
+            new(JwtRegisteredClaimNames.Email, usuario.Email),
+            new(ClaimTypes.Role, usuario.Perfil),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+        claims.AddRange(usuario.PermissoesEfetivas().Select(p => new Claim(Permissoes.TipoClaim, p)));
 
         var token = new JwtSecurityToken(
             issuer: config["Jwt:Issuer"],
@@ -142,7 +144,7 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     private static UsuarioAutenticado ParaUsuario(Usuario usuario) =>
-        new(usuario.Id, usuario.Nome, usuario.Email, usuario.Perfil);
+        new(usuario.Id, usuario.Nome, usuario.Email, usuario.Perfil, usuario.PermissoesEfetivas(), usuario.PerfilAcesso?.Nome);
 
     private static NaoAutenticadoException SessaoInvalida() =>
         new("SESSAO_INVALIDA", "Sessão inválida ou expirada.");

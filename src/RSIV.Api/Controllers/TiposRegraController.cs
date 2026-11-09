@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RSIV.Api.Seguranca;
+using RSIV.Domain.Seguranca;
 using RSIV.Application.TiposRegra;
 using RSIV.Application.TiposRegra.DTOs;
 using RSIV.Domain.Enums;
@@ -8,10 +10,11 @@ namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/tipos-regra")]
-[Authorize(Roles = nameof(PerfilUsuario.Administrador))]
+[Authorize]
 public class TiposRegraController(ITipoRegraService tipoRegraService) : ControllerBase
 {
     [HttpPost]
+    [RequerPermissao(Permissoes.TiposGerenciar)]
     public async Task<IActionResult> Criar([FromBody] CriarTipoRegraRequest request)
     {
         var tipo = await tipoRegraService.CriarAsync(request);
@@ -19,6 +22,7 @@ public class TiposRegraController(ITipoRegraService tipoRegraService) : Controll
     }
 
     [HttpGet]
+    [RequerPermissao(Permissoes.TiposGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
@@ -28,6 +32,7 @@ public class TiposRegraController(ITipoRegraService tipoRegraService) : Controll
     }
 
     [HttpGet("{id:guid}")]
+    [RequerPermissao(Permissoes.TiposGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var tipo = await tipoRegraService.ObterPorIdAsync(id);
@@ -35,6 +40,7 @@ public class TiposRegraController(ITipoRegraService tipoRegraService) : Controll
     }
 
     [HttpPut("{id:guid}")]
+    [RequerPermissao(Permissoes.TiposGerenciar)]
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarTipoRegraRequest request)
     {
         var tipo = await tipoRegraService.AtualizarAsync(id, request);
@@ -42,6 +48,7 @@ public class TiposRegraController(ITipoRegraService tipoRegraService) : Controll
     }
 
     [HttpDelete("{id:guid}")]
+    [RequerPermissao(Permissoes.TiposGerenciar)]
     public async Task<IActionResult> Excluir(Guid id)
     {
         await tipoRegraService.ExcluirAsync(id);

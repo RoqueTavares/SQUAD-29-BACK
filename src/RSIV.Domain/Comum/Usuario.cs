@@ -9,8 +9,13 @@ public class Usuario
     public string Perfil { get; set; } = null!;
     public bool Ativo { get; set; } = true;
     public Guid? GrupoId { get; set; }
+    public Guid? PerfilAcessoId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 
     public GrupoLojas? Grupo { get; set; }
+    public PerfilAcesso? PerfilAcesso { get; set; }
+
+    public IReadOnlyList<string> PermissoesEfetivas() =>
+        RSIV.Domain.Seguranca.Permissoes.Efetivas(Perfil, PerfilAcesso?.Permissoes);
 }

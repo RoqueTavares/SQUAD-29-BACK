@@ -4,7 +4,8 @@ namespace RSIV.Application.Campanhas;
 
 public interface ICampanhaService
 {
-    Task<CampanhaResponse> CriarAsync(CriarCampanhaRequest request);
+    // solicitanteId: usuário que criou a campanha; quando informado, abre a Solicitacao_Publicacao para análise.
+    Task<CampanhaResponse> CriarAsync(CriarCampanhaRequest request, Guid? solicitanteId = null);
     Task<PagedResult<CampanhaResponse>> ListarAsync(int page, int pageSize, string? status, string? situacao);
     Task<CampanhaResponse?> ObterPorIdAsync(Guid id);
     Task<CampanhaResponse?> AtualizarAsync(Guid id, AtualizarCampanhaRequest request);

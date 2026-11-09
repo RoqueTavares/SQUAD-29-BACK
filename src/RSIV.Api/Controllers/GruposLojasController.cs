@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RSIV.Api.Seguranca;
+using RSIV.Domain.Seguranca;
 using RSIV.Application.GruposLojas;
 using RSIV.Application.GruposLojas.DTOs;
 using RSIV.Domain.Enums;
@@ -9,10 +11,11 @@ namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/grupos-lojas")]
-[Authorize(Roles = nameof(PerfilUsuario.Administrador))]
+[Authorize]
 public class GruposLojasController(IGrupoLojasService grupoLojasService) : ControllerBase
 {
     [HttpPost]
+    [RequerPermissao(Permissoes.LojasGerenciar)]
     public async Task<IActionResult> Criar([FromBody] CriarGrupoLojasRequest request)
     {
         var grupo = await grupoLojasService.CriarAsync(request);
@@ -20,6 +23,7 @@ public class GruposLojasController(IGrupoLojasService grupoLojasService) : Contr
     }
 
     [HttpGet]
+    [RequerPermissao(Permissoes.LojasGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10)
@@ -28,6 +32,7 @@ public class GruposLojasController(IGrupoLojasService grupoLojasService) : Contr
     }
 
     [HttpGet("{id:guid}")]
+    [RequerPermissao(Permissoes.LojasGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var grupo = await grupoLojasService.ObterPorIdAsync(id);
@@ -35,6 +40,7 @@ public class GruposLojasController(IGrupoLojasService grupoLojasService) : Contr
     }
 
     [HttpPut("{id:guid}")]
+    [RequerPermissao(Permissoes.LojasGerenciar)]
     public async Task<IActionResult> Atualizar(
         Guid id,
         [FromBody] AtualizarGrupoLojasRequest request)
@@ -44,6 +50,7 @@ public class GruposLojasController(IGrupoLojasService grupoLojasService) : Contr
     }
 
     [HttpDelete("{id:guid}")]
+    [RequerPermissao(Permissoes.LojasGerenciar)]
     public async Task<IActionResult> Excluir(Guid id)
     {
         var excluido = await grupoLojasService.ExcluirAsync(id);

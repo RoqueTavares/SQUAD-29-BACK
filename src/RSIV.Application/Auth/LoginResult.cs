@@ -1,6 +1,12 @@
 namespace RSIV.Application.Auth;
 
-public record UsuarioAutenticado(Guid Id, string Nome, string Email, string Perfil);
+public record UsuarioAutenticado(
+    Guid Id,
+    string Nome,
+    string Email,
+    string Perfil,
+    IReadOnlyList<string> Permissoes,
+    string? PerfilAcessoNome = null);
 
 public record LoginResult(UsuarioAutenticado Usuario, DateTime AccessTokenExpiraEm);
 

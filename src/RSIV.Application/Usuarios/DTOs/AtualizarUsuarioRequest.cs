@@ -12,11 +12,14 @@ public record AtualizarUsuarioRequest(
     string? Email,
 
     [MinLength(8, ErrorMessage = "A senha deve ter no mínimo 8 caracteres.")]
+    [MaxLength(128, ErrorMessage = "A senha deve ter no máximo 128 caracteres.")]
     string? Senha,
 
     PerfilUsuario? Perfil,
 
     Guid? GrupoId,
 
-    bool? Ativo = null
+    bool? Ativo = null,
+
+    Guid? PerfilAcessoId = null
 );

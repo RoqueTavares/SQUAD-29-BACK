@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TipoBeneficio> TiposBeneficio => Set<TipoBeneficio>();
     public DbSet<TipoRegra> TiposRegra => Set<TipoRegra>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<PerfilAcesso> PerfisAcesso => Set<PerfilAcesso>();
     public DbSet<Loja> Lojas => Set<Loja>();
     public DbSet<GrupoLojas> GruposLojas => Set<GrupoLojas>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

@@ -35,6 +35,26 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             (StatusCodes.Status409Conflict,
              ErroResponse.Unico("REGISTRO_EM_USO", "O registro está vinculado a outros dados e não pode ser alterado.")),
 
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.CheckViolation } } =>
+            (StatusCodes.Status400BadRequest,
+             ErroResponse.Unico("DADOS_INVALIDOS", "Os dados informados violam uma regra de integridade.")),
+
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.StringDataRightTruncation } } =>
+            (StatusCodes.Status400BadRequest,
+             ErroResponse.Unico("DADOS_INVALIDOS", "Um dos campos excede o tamanho permitido.")),
+
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.NumericValueOutOfRange } } =>
+            (StatusCodes.Status400BadRequest,
+             ErroResponse.Unico("DADOS_INVALIDOS", "Um dos valores numéricos está fora do intervalo permitido.")),
+
+        DbUpdateConcurrencyException =>
+            (StatusCodes.Status409Conflict,
+             ErroResponse.Unico("CONFLITO_CONCORRENCIA", "O registro foi alterado por outra operação. Tente novamente.")),
+
+        BadHttpRequestException e when e.StatusCode is >= 400 and < 500 =>
+            (e.StatusCode,
+             ErroResponse.Unico("REQUISICAO_INVALIDA", "A requisição não pôde ser processada.")),
+
         _ => (StatusCodes.Status500InternalServerError,
               ErroResponse.Unico("ERRO_INTERNO", "Ocorreu um erro inesperado. Tente novamente mais tarde."))
     };

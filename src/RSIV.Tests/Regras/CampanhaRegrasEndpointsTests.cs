@@ -12,7 +12,7 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
     [Fact]
     public async Task Sem_token_retorna_401()
     {
-        var resposta = await factory.CreateClient().GetAsync($"/campanhas/{Guid.NewGuid()}/regras");
+        var resposta = await factory.CreateClient().GetAsync($"/api/v1/campanhas/{Guid.NewGuid()}/regras");
 
         Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
         Assert.Equal("NAO_AUTENTICADO", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
@@ -24,7 +24,7 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var campanhaId = await CriarCampanha(StatusCampanha.Rascunho);
         var client = factory.CriarClienteAutenticado("Administrador");
 
-        var criar = await client.PostAsJsonAsync($"/campanhas/{campanhaId}/regras", new
+        var criar = await client.PostAsJsonAsync($"/api/v1/campanhas/{campanhaId}/regras", new
         {
             tipo = "VALOR_MINIMO",
             descricao = "Gasto mínimo",
@@ -36,7 +36,7 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         Assert.Equal("VALOR_MINIMO", criada.GetProperty("tipo").GetString());
         Assert.Equal(150.00m, criada.GetProperty("valor").GetDecimal());
 
-        var lista = await client.GetFromJsonAsync<JsonElement>($"/campanhas/{campanhaId}/regras");
+        var lista = await client.GetFromJsonAsync<JsonElement>($"/api/v1/campanhas/{campanhaId}/regras");
         Assert.Equal(1, lista.GetArrayLength());
         Assert.Equal("VALOR_MINIMO", lista[0].GetProperty("tipo").GetString());
     }
@@ -49,7 +49,7 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var produtoA = Guid.NewGuid();
         var produtoB = Guid.NewGuid();
 
-        var criar = await client.PostAsJsonAsync($"/campanhas/{campanhaId}/regras", new
+        var criar = await client.PostAsJsonAsync($"/api/v1/campanhas/{campanhaId}/regras", new
         {
             tipo = "ITEM_ESPECIFICO",
             produtoIds = new[] { produtoA, produtoB }
@@ -57,7 +57,7 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
 
         Assert.Equal(HttpStatusCode.Created, criar.StatusCode);
 
-        var lista = await client.GetFromJsonAsync<JsonElement>($"/campanhas/{campanhaId}/regras");
+        var lista = await client.GetFromJsonAsync<JsonElement>($"/api/v1/campanhas/{campanhaId}/regras");
         var produtos = lista[0].GetProperty("produtoIds").EnumerateArray().Select(p => p.GetGuid()).ToList();
         Assert.Contains(produtoA, produtos);
         Assert.Contains(produtoB, produtos);
@@ -70,7 +70,7 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var client = factory.CriarClienteAutenticado("Administrador");
         var categoria = Guid.NewGuid();
 
-        var criar = await client.PostAsJsonAsync($"/campanhas/{campanhaId}/regras", new
+        var criar = await client.PostAsJsonAsync($"/api/v1/campanhas/{campanhaId}/regras", new
         {
             tipo = "CATEGORIA",
             categoriaIds = new[] { categoria }
@@ -78,7 +78,7 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
 
         Assert.Equal(HttpStatusCode.Created, criar.StatusCode);
 
-        var lista = await client.GetFromJsonAsync<JsonElement>($"/campanhas/{campanhaId}/regras");
+        var lista = await client.GetFromJsonAsync<JsonElement>($"/api/v1/campanhas/{campanhaId}/regras");
         var categorias = lista[0].GetProperty("categoriaIds").EnumerateArray().Select(c => c.GetGuid()).ToList();
         Assert.Contains(categoria, categorias);
     }
@@ -92,7 +92,7 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var campanhaId = await CriarCampanha(StatusCampanha.Rascunho);
         var client = factory.CriarClienteAutenticado("Administrador");
 
-        var resposta = await client.PostAsJsonAsync($"/campanhas/{campanhaId}/regras", new
+        var resposta = await client.PostAsJsonAsync($"/api/v1/campanhas/{campanhaId}/regras", new
         {
             tipo,
             valor = 0m,
@@ -111,7 +111,7 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var campanhaId = await CriarCampanha(StatusCampanha.Rascunho);
         var client = factory.CriarClienteAutenticado("Administrador");
 
-        var resposta = await client.PostAsJsonAsync($"/campanhas/{campanhaId}/regras", new
+        var resposta = await client.PostAsJsonAsync($"/api/v1/campanhas/{campanhaId}/regras", new
         {
             tipo = "BONUS_ANIVERSARIO",
             valor = 10m
@@ -127,11 +127,11 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var campanhaId = await CriarCampanha(StatusCampanha.Rascunho);
         var client = factory.CriarClienteAutenticado("Administrador");
 
-        var criar = await client.PostAsJsonAsync($"/campanhas/{campanhaId}/regras",
+        var criar = await client.PostAsJsonAsync($"/api/v1/campanhas/{campanhaId}/regras",
             new { tipo = "VALOR_MINIMO", valor = 100m });
         var regraId = (await criar.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
 
-        var atualizar = await client.PutAsJsonAsync($"/campanhas/{campanhaId}/regras/{regraId}",
+        var atualizar = await client.PutAsJsonAsync($"/api/v1/campanhas/{campanhaId}/regras/{regraId}",
             new { tipo = "VALOR_MINIMO", valor = 250m });
 
         Assert.Equal(HttpStatusCode.OK, atualizar.StatusCode);
@@ -145,7 +145,7 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
         var campanhaId = await CriarCampanha(StatusCampanha.Ativa);
         var client = factory.CriarClienteAutenticado("Administrador");
 
-        var resposta = await client.PostAsJsonAsync($"/campanhas/{campanhaId}/regras",
+        var resposta = await client.PostAsJsonAsync($"/api/v1/campanhas/{campanhaId}/regras",
             new { tipo = "VALOR_MINIMO", valor = 100m });
 
         Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
@@ -153,11 +153,23 @@ public class CampanhaRegrasEndpointsTests(ApiFactory factory) : IClassFixture<Ap
     }
 
     [Fact]
+    public async Task Aplicacao_nao_pode_alterar_regras_de_campanha()
+    {
+        var campanhaId = await CriarCampanha(StatusCampanha.Rascunho);
+        var client = factory.CriarClienteAutenticado(Perfis.Aplicacao);
+
+        var resposta = await client.PostAsJsonAsync($"/api/v1/campanhas/{campanhaId}/regras",
+            new { tipo = "VALOR_MINIMO", valor = 100m });
+
+        Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+    }
+
+    [Fact]
     public async Task Campanha_inexistente_retorna_404()
     {
         var client = factory.CriarClienteAutenticado("Administrador");
 
-        var resposta = await client.PostAsJsonAsync($"/campanhas/{Guid.NewGuid()}/regras",
+        var resposta = await client.PostAsJsonAsync($"/api/v1/campanhas/{Guid.NewGuid()}/regras",
             new { tipo = "VALOR_MINIMO", valor = 100m });
 
         Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);

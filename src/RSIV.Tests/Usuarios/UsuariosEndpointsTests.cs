@@ -88,6 +88,8 @@ public class UsuariosEndpointsTests(ApiFactory factory) : IClassFixture<ApiFacto
     public async Task Ciclo_completo_de_criar_consultar_atualizar_e_excluir()
     {
         var client = Administrador();
+        await client.PostAsJsonAsync("/api/v1/usuarios",
+            new { nome = "Outro Admin", email = "outro.admin@rsiv.com", senha = "senha-segura-123", perfil = "Administrador" });
 
         var criado = await client.PostAsJsonAsync("/api/v1/usuarios", NovoUsuario("ciclo@rsiv.com"));
         var id = (await criado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
@@ -111,7 +113,8 @@ public class UsuariosEndpointsTests(ApiFactory factory) : IClassFixture<ApiFacto
     [Fact]
     public async Task Administrador_nao_pode_excluir_a_si_mesmo()
     {
-        var criado = await Administrador().PostAsJsonAsync("/api/v1/usuarios", NovoUsuario("eu.mesmo@rsiv.com"));
+        var criado = await Administrador().PostAsJsonAsync("/api/v1/usuarios",
+            new { nome = "Eu Mesmo", email = "eu.mesmo@rsiv.com", senha = "senha-segura-123", perfil = "Administrador" });
         var id = (await criado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         var comoEleMesmo = factory.CriarClienteAutenticado(nameof(PerfilUsuario.Administrador), usuarioId: id);
 

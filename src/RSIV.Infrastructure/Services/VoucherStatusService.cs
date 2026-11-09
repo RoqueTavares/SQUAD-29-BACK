@@ -29,13 +29,18 @@ public class VoucherStatusService(AppDbContext db) : IVoucherStatusService
         var expirados = 0;
         foreach (var id in voucherIds)
         {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
             var afetadas = await db.Vouchers
                 .Where(v => v.Id == id && v.Status == StatusVoucher.Disponivel)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(v => v.Status, StatusVoucher.Expirado)
                     .SetProperty(v => v.UpdatedAt, agora), ct);
 
-            if (afetadas == 0) continue;
+            if (afetadas == 0)
+            {
+                await tx.RollbackAsync(ct);
+                continue;
+            }
 
             db.VouchersHistorico.Add(new VoucherHistorico
             {
@@ -47,11 +52,10 @@ public class VoucherStatusService(AppDbContext db) : IVoucherStatusService
                 DataAlteracao = agora,
                 Observacao = "Expirado automaticamente pelo sistema."
             });
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
             expirados++;
         }
-
-        if (expirados > 0)
-            await db.SaveChangesAsync(ct);
 
         return expirados;
     }

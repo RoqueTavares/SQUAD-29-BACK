@@ -72,7 +72,8 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
 - **`Solicitacao_Publicacao`**: fluxo de aprovação da campanha. Referencia o `Usuario`
   solicitante e o `Usuario` analista (gestor). Controla o `status` da campanha antes de
   ela se tornar pública.
-- **`Usuario`**: pertence a um grupo/perfil (`grupo_id`, `perfil`).
+- **`Usuario`**: pertence a um grupo/perfil (`grupo_id`, `perfil`, `perfil_acesso_id`).
+- **`Perfil_Acesso`**: perfil personalizado com lista de permissões (ver seção 7).
 
 ### Consumo (lado do cliente)
 - **`Voucher`**: referencia a `Campanha` que o originou e o `Cliente` a quem pertence.
@@ -160,7 +161,34 @@ mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
   `Transacao_Item.categoria_id` (a geração precisa da categoria para avaliar regras `CATEGORIA`).
 - **Dados de exemplo (B32)**: ver [DEMONSTRACAO.md](DEMONSTRACAO.md).
 
-## 7. O que ainda está em aberto
+## 7. Usuários, perfis de acesso e permissões
+
+- **Perfis de sistema** (em código, imutáveis): `Administrador` (todas as permissões) e `Gestor`
+  (campanhas, aprovação, vouchers, vendas e clientes). `Usuario.perfil` guarda `Administrador`,
+  `Gestor` ou `Personalizado`.
+- **`Perfil_Acesso`** (tabela nova): perfis personalizados criados por quem tem `usuarios.gerenciar`.
+  Campos: `id` (uuid), `nome` (único), `descricao`, `permissoes` (`text[]` com códigos do catálogo),
+  `created_at`, `updated_at`. `Usuario.perfil_acesso_id` (FK, nulo) aponta para ele e é obrigatório
+  exatamente quando `perfil = 'Personalizado'` (`ck_usuario_perfil_acesso`).
+- **Catálogo de permissões** (`RSIV.Domain.Seguranca.Permissoes`, formato `recurso.acao`):
+  `campanhas.ver|criar|editar|excluir|enviar_aprovacao|aprovar`, `vouchers.ver|validar|cancelar`,
+  `vendas.registrar`, `clientes.gerenciar`, `lojas.gerenciar`, `canais.gerenciar`, `tipos.gerenciar`,
+  `logs.ver`, `usuarios.gerenciar`. Chave de API (`Aplicacao`): `vendas.registrar` e `vouchers.validar`.
+- **Aplicação**: o JWT leva uma claim `permissao` por permissão efetiva, e a cada requisição a API
+  recarrega papel e permissões do banco (mudança de perfil, desativação ou exclusão valem na hora).
+  Controllers usam `[RequerPermissao(Permissoes.X)]` (policy dinâmica `perm:<codigo>`); os papéis
+  `Administrador`/`Gestor` continuam valendo pelos padrões do catálogo.
+- **Endpoints** (`usuarios.gerenciar`): `GET /api/v1/permissoes`, `GET|POST /api/v1/perfis-acesso`,
+  `PUT|DELETE /api/v1/perfis-acesso/{id}`, `POST /api/v1/usuarios`, `PUT|DELETE /api/v1/usuarios/{id}`,
+  `POST /api/v1/usuarios/{id}/redefinir-senha`. `/auth/login` e `/auth/me` devolvem `permissoes`.
+- **Regras de segurança**: ninguém concede permissão que não possui (perfis, usuários e Administrador);
+  quem não tem todas as permissões de um usuário não o altera; ninguém altera o próprio perfil, grupo
+  ou situação; não é possível desativar, rebaixar ou excluir o último administrador ativo; redefinir
+  senha e desativar revogam os refresh tokens; senha com 8 a 128 caracteres (BCrypt).
+- **Rastreabilidade**: `Log_Operacao` registra `USUARIO_CRIADO|ATUALIZADO|DESATIVADO|EXCLUIDO|SENHA_REDEFINIDA`
+  e `PERFIL_ACESSO_CRIADO|ATUALIZADO|EXCLUIDO` (entidades `Usuario` e `PerfilAcesso`; nunca a senha).
+
+## 8. O que ainda está em aberto
 
 - Valores possíveis de `status` (campanha e solicitação) — em definição.
 - Valores possíveis de tipo de regra — em definição.

@@ -64,6 +64,19 @@ public class ValidadorRestricoesTests
         Assert.Empty(resultado.Motivos);
     }
 
+    [Fact]
+    public void Fim_de_validade_sem_hora_vale_ate_o_fim_do_dia()
+    {
+        var fimSemHora = new DateTime(2026, 11, 30, 0, 0, 0, DateTimeKind.Utc);
+        var campanha = CriarCampanha(Restricao(inicio: Inicio, fim: fimSemHora));
+
+        var noUltimoDia = _validador.Validar(campanha, CriarCliente(), 100m, CriarCanal(), fimSemHora.AddHours(15));
+        var diaSeguinte = _validador.Validar(campanha, CriarCliente(), 100m, CriarCanal(), fimSemHora.AddDays(1));
+
+        Assert.True(noUltimoDia.Aprovado);
+        Assert.False(diaSeguinte.Aprovado);
+    }
+
     [Theory]
     [InlineData(2026, 10, 31)]
     [InlineData(2026, 12, 1)]

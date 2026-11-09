@@ -12,13 +12,13 @@ namespace RSIV.Tests.Campanhas;
 public class CampanhaSituacaoEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Fact]
-    public async Task Listagem_de_campanhas_e_restrita_ao_administrador()
+    public async Task Listagem_de_campanhas_exige_permissao_campanhas_ver()
     {
         var gestor = factory.CriarClienteAutenticado("Gestor");
+        var semPermissao = factory.CriarClienteAutenticado("Aplicacao");
 
-        var resposta = await gestor.GetAsync("/api/v1/campanhas");
-
-        Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await gestor.GetAsync("/api/v1/campanhas")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await semPermissao.GetAsync("/api/v1/campanhas")).StatusCode);
     }
 
     [Fact]

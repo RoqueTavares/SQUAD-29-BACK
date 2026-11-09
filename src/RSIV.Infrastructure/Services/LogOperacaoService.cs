@@ -26,6 +26,9 @@ public class LogOperacaoService(AppDbContext db) : ILogOperacaoService, ILogCons
         await db.SaveChangesAsync(ct);
     }
 
+    private static DateTime Utc(DateTime data) =>
+        data.Kind == DateTimeKind.Utc ? data : DateTime.SpecifyKind(data, DateTimeKind.Utc);
+
     public async Task<PagedResult<LogOperacaoResponse>> ListarAsync(ListarLogsRequest req, CancellationToken ct = default)
     {
         var page = Math.Max(req.Page, 1);
@@ -38,13 +41,13 @@ public class LogOperacaoService(AppDbContext db) : ILogOperacaoService, ILogCons
         if (!string.IsNullOrWhiteSpace(req.Operacao))
             query = query.Where(l => l.Operacao == req.Operacao);
         if (req.De.HasValue)
-            query = query.Where(l => l.DataOperacao >= req.De.Value);
+            query = query.Where(l => l.DataOperacao >= Utc(req.De.Value));
         if (req.Ate.HasValue)
-            query = query.Where(l => l.DataOperacao <= req.Ate.Value);
+            query = query.Where(l => l.DataOperacao <= Utc(req.Ate.Value));
 
         var total = await query.CountAsync(ct);
         var itens = await query
-            .OrderBy(l => l.DataOperacao)
+            .OrderByDescending(l => l.DataOperacao)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(l => new LogOperacaoResponse(l.Id, l.Operacao, l.Entidade, l.EntidadeId, l.UsuarioId, l.DataOperacao, l.Detalhes))

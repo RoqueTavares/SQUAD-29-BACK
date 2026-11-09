@@ -13,7 +13,7 @@ public class SolicitacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiF
     [Fact]
     public async Task Sem_token_retorna_401()
     {
-        var resposta = await factory.CreateClient().GetAsync("/solicitacoes");
+        var resposta = await factory.CreateClient().GetAsync("/api/v1/solicitacoes");
 
         Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
         Assert.Equal("NAO_AUTENTICADO", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
@@ -24,7 +24,7 @@ public class SolicitacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiF
     {
         var client = factory.CriarClienteAutenticado("Cliente");
 
-        var resposta = await client.GetAsync("/solicitacoes");
+        var resposta = await client.GetAsync("/api/v1/solicitacoes");
 
         Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
         Assert.Equal("ACESSO_NEGADO", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
@@ -70,10 +70,10 @@ public class SolicitacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiF
         });
         var gestor = factory.CriarClienteAutenticado("Gestor");
 
-        var lista = await gestor.GetAsync("/solicitacoes");
+        var lista = await gestor.GetAsync("/api/v1/solicitacoes");
         Assert.Equal(HttpStatusCode.OK, lista.StatusCode);
 
-        var detalhe = await gestor.GetFromJsonAsync<JsonElement>($"/solicitacoes/{solicitacaoId}");
+        var detalhe = await gestor.GetFromJsonAsync<JsonElement>($"/api/v1/solicitacoes/{solicitacaoId}");
         Assert.Equal("Natal", detalhe.GetProperty("nome").GetString());
         Assert.Equal("Desconto", detalhe.GetProperty("beneficio").GetProperty("nome").GetString());
         Assert.Equal("Ana Souza", detalhe.GetProperty("administrador").GetProperty("nome").GetString());
@@ -116,7 +116,7 @@ public class SolicitacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiF
         });
         var outroAdmin = factory.CriarClienteAutenticado("Administrador");
 
-        var resposta = await outroAdmin.GetAsync($"/solicitacoes/{solicitacaoId}");
+        var resposta = await outroAdmin.GetAsync($"/api/v1/solicitacoes/{solicitacaoId}");
 
         Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
         Assert.Equal("SOLICITACAO_NAO_ENCONTRADA", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());

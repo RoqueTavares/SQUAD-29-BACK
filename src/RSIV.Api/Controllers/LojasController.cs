@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RSIV.Api.Seguranca;
+using RSIV.Domain.Seguranca;
 using RSIV.Application.Lojas;
 using RSIV.Application.Lojas.DTOs;
 using RSIV.Domain.Enums;
@@ -9,10 +11,11 @@ namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/lojas")]
-[Authorize(Roles = nameof(PerfilUsuario.Administrador))]
+[Authorize]
 public class LojasController(ILojaService lojaService) : ControllerBase
 {
     [HttpPost]
+    [RequerPermissao(Permissoes.LojasGerenciar)]
     public async Task<IActionResult> Criar([FromBody] CriarLojaRequest request)
     {
         var loja = await lojaService.CriarAsync(request);
@@ -20,6 +23,7 @@ public class LojasController(ILojaService lojaService) : ControllerBase
     }
 
     [HttpGet]
+    [RequerPermissao(Permissoes.LojasGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
@@ -29,6 +33,7 @@ public class LojasController(ILojaService lojaService) : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [RequerPermissao(Permissoes.LojasGerenciar, Permissoes.CampanhasCriar, Permissoes.CampanhasEditar, Permissoes.CampanhasVer)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var loja = await lojaService.ObterPorIdAsync(id);
@@ -36,6 +41,7 @@ public class LojasController(ILojaService lojaService) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [RequerPermissao(Permissoes.LojasGerenciar)]
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarLojaRequest request)
     {
         var loja = await lojaService.AtualizarAsync(id, request);
@@ -43,6 +49,7 @@ public class LojasController(ILojaService lojaService) : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [RequerPermissao(Permissoes.LojasGerenciar)]
     public async Task<IActionResult> Excluir(Guid id)
     {
         var excluida = await lojaService.ExcluirAsync(id);

@@ -19,15 +19,21 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         StatusCampanha.AguardandoAnalise
     ];
 
-    public async Task<CampanhaResponse> CriarAsync(CriarCampanhaRequest request)
+    public async Task<CampanhaResponse> CriarAsync(CriarCampanhaRequest request, Guid? solicitanteId = null)
     {
-        ValidarValorBeneficio(request.ValorBeneficio);
+        var nome = request.Nome?.Trim() ?? string.Empty;
+        ValidarNome(nome);
+        ValidarPeriodo(request.DataInicio, request.DataFim);
+        request = request with { LojaIds = request.LojaIds ?? [], CanalIds = request.CanalIds ?? [] };
+        var tipoBeneficio = await ObterTipoBeneficioAsync(request.TipoBeneficioId);
+        ValidarValorBeneficio(request.ValorBeneficio, tipoBeneficio.UnidadeValor);
         await ValidarLojasDoGrupoAsync(request.GrupoLojasId, request.LojaIds);
+        await ValidarCanaisAsync(request.CanalIds);
 
         var campanha = new Campanha
         {
             Id = Guid.NewGuid(),
-            Nome = request.Nome,
+            Nome = nome,
             DataInicio = request.DataInicio,
             DataFim = request.DataFim,
             Status = StatusCampanha.AguardandoAnalise,
@@ -40,11 +46,24 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
 
         db.Campanhas.Add(campanha);
 
-        foreach (var lojaId in request.LojaIds)
+        foreach (var lojaId in request.LojaIds.Distinct())
             db.CampanhasLojas.Add(new CampanhaLoja { CampanhaId = campanha.Id, LojaId = lojaId });
 
-        foreach (var canalId in request.CanalIds)
+        foreach (var canalId in request.CanalIds.Distinct())
             db.CampanhasCanais.Add(new CampanhaCanal { CampanhaId = campanha.Id, CanalId = canalId });
+
+        // A campanha nasce "Aguardando análise": sem a solicitação ela nunca apareceria para o gestor decidir.
+        if (solicitanteId is { } solicitante && await db.Usuarios.AnyAsync(u => u.Id == solicitante))
+        {
+            db.SolicitacoesPublicacao.Add(new SolicitacaoPublicacao
+            {
+                Id = Guid.NewGuid(),
+                CampanhaId = campanha.Id,
+                SolicitanteId = solicitante,
+                Status = StatusCampanha.AguardandoAnalise,
+                DataSolicitacao = campanha.CreatedAt
+            });
+        }
 
         await db.SaveChangesAsync();
         return await ToResponseAsync(campanha);
@@ -75,9 +94,7 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             .Take(pageSize)
             .ToListAsync();
 
-        var responses = new List<CampanhaResponse>();
-        foreach (var c in items)
-            responses.Add(await ToResponseAsync(c));
+        var responses = await ToResponsesAsync(items);
 
         return new PagedResult<CampanhaResponse>(responses, total, page, pageSize);
     }
@@ -97,6 +114,15 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             throw new ConflitoException("CAMPANHA_NAO_EDITAVEL",
                  $"Campanha com status '{campanha.Status}' não pode ser editada.");
 
+        if (request.Nome is not null)
+            ValidarNome(request.Nome.Trim());
+        ValidarPeriodo(request.DataInicio ?? campanha.DataInicio, request.DataFim ?? campanha.DataFim);
+
+        var tipoFinal = await ObterTipoBeneficioAsync(request.TipoBeneficioId ?? campanha.TipoBeneficioId);
+        ValidarValorBeneficio(request.ValorBeneficio ?? campanha.ValorBeneficio, tipoFinal.UnidadeValor);
+        if (request.CanalIds is not null)
+            await ValidarCanaisAsync(request.CanalIds);
+
         var grupoIdFinal = request.GrupoLojasId ?? campanha.GrupoId;
 
         var lojasAtuais = await db.CampanhasLojas
@@ -104,20 +130,17 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             .Select(cl => cl.LojaId)
             .ToListAsync();
 
-        var lojaIdsFinais = request.LojaIds ?? lojasAtuais;
+        var lojaIdsFinais = (request.LojaIds ?? lojasAtuais).Distinct().ToList();
 
         await ValidarLojasDoGrupoAsync(grupoIdFinal, lojaIdsFinais);
 
-        if (request.Nome is not null) campanha.Nome = request.Nome;
+        if (request.Nome is not null) campanha.Nome = request.Nome.Trim();
         if (request.DataInicio is not null) campanha.DataInicio = request.DataInicio.Value;
         if (request.DataFim is not null) campanha.DataFim = request.DataFim.Value;
         if (request.GrupoLojasId is not null) campanha.GrupoId = request.GrupoLojasId.Value;
         if (request.TipoBeneficioId is not null) campanha.TipoBeneficioId = request.TipoBeneficioId.Value;
         if (request.ValorBeneficio is not null)
-        {
-            ValidarValorBeneficio(request.ValorBeneficio);
             campanha.ValorBeneficio = request.ValorBeneficio;
-        }
         campanha.GrupoId = grupoIdFinal;
 
         if (request.TipoBeneficioId is not null)
@@ -143,7 +166,7 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             var antigas = db.CampanhasCanais.Where(cc => cc.CampanhaId == id);
             db.CampanhasCanais.RemoveRange(antigas);
 
-            foreach (var canalId in request.CanalIds)
+            foreach (var canalId in request.CanalIds.Distinct())
                 db.CampanhasCanais.Add(new CampanhaCanal
                 {
                     CampanhaId = id,
@@ -165,23 +188,40 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
             throw new ConflitoException("CAMPANHA_NAO_EXCLUIVEL",
                 $"Campanha com status '{campanha.Status}' não pode ser excluída.");
 
+        var solicitacoes = await db.SolicitacoesPublicacao.Where(s => s.CampanhaId == id).ToListAsync();
+        db.SolicitacoesPublicacao.RemoveRange(solicitacoes);
         db.Campanhas.Remove(campanha);
         await db.SaveChangesAsync();
         return true;
     }
 
-    private async Task<CampanhaResponse> ToResponseAsync(Campanha campanha)
+    private async Task<CampanhaResponse> ToResponseAsync(Campanha campanha) =>
+        (await ToResponsesAsync([campanha]))[0];
+
+    // Carrega lojas e canais de todas as campanhas da página em 2 consultas (evita N+1).
+    private async Task<List<CampanhaResponse>> ToResponsesAsync(IReadOnlyList<Campanha> campanhas)
     {
-        var lojaIds = await db.CampanhasLojas
-            .Where(cl => cl.CampanhaId == campanha.Id)
-            .Select(cl => cl.LojaId)
-            .ToListAsync();
+        var ids = campanhas.Select(c => c.Id).ToList();
 
-        var canalIds = await db.CampanhasCanais
-            .Where(cc => cc.CampanhaId == campanha.Id)
-            .Select(cc => cc.CanalId)
-            .ToListAsync();
+        var lojas = (await db.CampanhasLojas
+                .Where(cl => ids.Contains(cl.CampanhaId))
+                .Select(cl => new { cl.CampanhaId, cl.LojaId })
+                .ToListAsync())
+            .ToLookup(x => x.CampanhaId, x => x.LojaId);
 
+        var canais = (await db.CampanhasCanais
+                .Where(cc => ids.Contains(cc.CampanhaId))
+                .Select(cc => new { cc.CampanhaId, cc.CanalId })
+                .ToListAsync())
+            .ToLookup(x => x.CampanhaId, x => x.CanalId);
+
+        return campanhas
+            .Select(c => ParaResponse(c, lojas[c.Id].ToList(), canais[c.Id].ToList()))
+            .ToList();
+    }
+
+    private static CampanhaResponse ParaResponse(Campanha campanha, List<Guid> lojaIds, List<Guid> canalIds)
+    {
         return new CampanhaResponse(
             campanha.Id,
             campanha.Nome,
@@ -200,11 +240,50 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
         );
     }
 
-    private static void ValidarValorBeneficio(decimal? valor)
+    private static void ValidarNome(string nome)
+    {
+        if (nome.Length == 0)
+            throw new ValidacaoException("NOME_OBRIGATORIO", "O nome da campanha é obrigatório.", "nome");
+        if (nome.Length > 200)
+            throw new ValidacaoException("NOME_INVALIDO", "O nome da campanha deve ter no máximo 200 caracteres.", "nome");
+    }
+
+    private static void ValidarPeriodo(DateTime inicio, DateTime fim)
+    {
+        if (fim < inicio)
+            throw new ValidacaoException("PERIODO_INVALIDO",
+                "A data de fim não pode ser anterior à data de início.", "dataFim");
+    }
+
+    private static void ValidarValorBeneficio(decimal? valor, string? unidadeValor)
     {
         if (valor is < 0)
             throw new ValidacaoException("VALOR_BENEFICIO_INVALIDO",
                 "O valor do benefício não pode ser negativo.", "valorBeneficio");
+
+        if (valor is > 100 && string.Equals(unidadeValor, CalculadoraDesconto.Percentual, StringComparison.OrdinalIgnoreCase))
+            throw new ValidacaoException("VALOR_BENEFICIO_INVALIDO",
+                "O desconto percentual não pode passar de 100%.", "valorBeneficio");
+
+        if (valor is >= 1_000_000_000_000m)
+            throw new ValidacaoException("VALOR_BENEFICIO_INVALIDO",
+                "O valor do benefício excede o limite permitido.", "valorBeneficio");
+    }
+
+    private async Task<TipoBeneficio> ObterTipoBeneficioAsync(Guid tipoBeneficioId) =>
+        await db.TiposBeneficio.AsNoTracking().FirstOrDefaultAsync(t => t.Id == tipoBeneficioId)
+        ?? throw new ValidacaoException("TIPO_BENEFICIO_NAO_ENCONTRADO",
+            "Tipo de benefício não encontrado.", "tipoBeneficioId");
+
+    private async Task ValidarCanaisAsync(IEnumerable<Guid> canalIds)
+    {
+        var ids = canalIds.Distinct().ToList();
+        if (ids.Count == 0) return;
+
+        var existentes = await db.Canais.CountAsync(c => ids.Contains(c.Id));
+        if (existentes != ids.Count)
+            throw new ValidacaoException("CANAL_NAO_ENCONTRADO",
+                "Um ou mais canais informados não existem.", "canalIds");
     }
 
     private static SituacaoCampanha CalcularSituacao(Campanha campanha, DateTime hoje) =>
@@ -214,10 +293,10 @@ public class CampanhaService(AppDbContext db) : ICampanhaService
     private static Expression<Func<Campanha, bool>> PredicadoSituacao(SituacaoCampanha situacao, DateTime hoje) =>
         situacao switch
         {
-            SituacaoCampanha.Inativa => c => c.DataPublicacao == null,
-            SituacaoCampanha.Agendada => c => c.DataPublicacao != null && hoje < c.DataInicio.Date,
+            SituacaoCampanha.Inativa => c => c.DataPublicacao == null || c.Status == StatusCampanha.Inativa,
+            SituacaoCampanha.Agendada => c => c.DataPublicacao != null && c.Status != StatusCampanha.Inativa && hoje < c.DataInicio.Date,
             SituacaoCampanha.Ativa => SituacaoCampanhaRegras.PredicadoAtiva(hoje),
-            _ => c => c.DataPublicacao != null && hoje > c.DataFim.Date
+            _ => c => c.DataPublicacao != null && c.Status != StatusCampanha.Inativa && hoje > c.DataFim.Date
         };
 
     private async Task ValidarLojasDoGrupoAsync(

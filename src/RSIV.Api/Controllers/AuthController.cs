@@ -25,7 +25,7 @@ public class AuthController(IAuthService authService) : ControllerBase
     }
 
     [HttpPost("refresh")]
-    [EnableRateLimiting(SegurancaExtensions.PoliticaAutenticacao)]
+    [EnableRateLimiting(SegurancaExtensions.PoliticaRenovacao)]
     public async Task<IActionResult> Refresh()
     {
         var refreshToken = Request.Cookies[CookiesAutenticacao.RefreshToken];

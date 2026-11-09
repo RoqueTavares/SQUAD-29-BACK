@@ -17,6 +17,9 @@ public class TransacaoService(
     IVoucherResgateService resgate) : ITransacaoService
 {
     private const int TamanhoMaximoMotivo = 500;
+    private const int MaximoItens = 500;
+    private const int MaximoQuantidade = 1_000_000;
+    private const decimal MaximoValor = 999_999_999_999m;
     private const string IndiceVendaUnica = "ux_transacao_compra_venda_id";
 
     public async Task<ResultadoRegistroTransacao> RegistrarAsync(
@@ -206,6 +209,10 @@ public class TransacaoService(
         {
             erros.Add(new ErroDetalhe("itens", "ITENS_OBRIGATORIOS", "Informe ao menos um item."));
         }
+        else if (request.Itens.Count > MaximoItens)
+        {
+            erros.Add(new ErroDetalhe("itens", "ITENS_EXCEDIDOS", $"Uma compra aceita no máximo {MaximoItens} itens."));
+        }
         else
         {
             for (var i = 0; i < request.Itens.Count; i++)
@@ -214,6 +221,12 @@ public class TransacaoService(
                 if (item is null)
                 {
                     erros.Add(new ErroDetalhe($"itens[{i}]", "ITEM_OBRIGATORIO", "O item é obrigatório."));
+                    continue;
+                }
+
+                if (item.Quantidade > MaximoQuantidade || item.ValorUnitario > MaximoValor)
+                {
+                    erros.Add(new ErroDetalhe($"itens[{i}]", "ITEM_FORA_DO_LIMITE", "Quantidade ou valor unitário acima do limite permitido."));
                     continue;
                 }
 

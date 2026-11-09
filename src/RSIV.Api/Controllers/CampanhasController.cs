@@ -4,8 +4,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using RSIV.Api.Seguranca;
+using RSIV.Domain.Seguranca;
 using RSIV.Application.Campanhas;
 using RSIV.Application.Campanhas.DTOs;
+using RSIV.Application.Logs;
+using RSIV.Domain.Comum;
 using RSIV.Domain.Enums;
 using RSIV.Domain.Exceptions;
 
@@ -13,22 +16,26 @@ namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/campanhas")]
-[Authorize(Roles = "Gestor,Administrador")]
+[Authorize]
 [EnableRateLimiting(SegurancaExtensions.PoliticaGeral)]
 public class CampanhasController(
     ICampanhaService campanhaService,
     ICampanhaPublicacaoValidator publicacaoValidator,
-    ICampanhaVouchersService vouchersService) : ControllerBase
+    ICampanhaVouchersService vouchersService,
+    ILogOperacaoService logOperacao) : ControllerBase
 {
     [HttpPost]
+    [RequerPermissao(Permissoes.CampanhasCriar)]
     public async Task<IActionResult> Criar([FromBody] CriarCampanhaRequest request)
     {
-        var campanha = await campanhaService.CriarAsync(request);
+        var usuarioId = UsuarioLogadoId();
+        var campanha = await campanhaService.CriarAsync(request, usuarioId);
+        await logOperacao.RegistrarAsync(OperacaoLog.CampanhaCriada, "Campanha", campanha.Id, usuarioId, campanha.Nome);
         return CreatedAtAction(nameof(ObterPorId), new { id = campanha.Id }, campanha);
     }
 
     [HttpGet]
-    [Authorize(Roles = nameof(PerfilUsuario.Administrador))]
+    [RequerPermissao(Permissoes.CampanhasVer)]
     public async Task<IActionResult> Listar(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
@@ -40,7 +47,7 @@ public class CampanhasController(
     }
 
     [HttpGet("{id:guid}/pendencias")]
-    [Authorize(Roles = "Gestor,Administrador")]
+    [RequerPermissao(Permissoes.CampanhasVer)]
     public async Task<IActionResult> Pendencias(Guid id)
     {
         var pendencias = await publicacaoValidator.ValidarAsync(id);
@@ -48,6 +55,7 @@ public class CampanhasController(
     }
 
     [HttpGet("{id:guid}")]
+    [RequerPermissao(Permissoes.CampanhasVer)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var campanha = await campanhaService.ObterPorIdAsync(id) ?? throw CampanhaNaoEncontrada();
@@ -55,15 +63,17 @@ public class CampanhasController(
     }
 
     [HttpPut("{id:guid}")]
+    [RequerPermissao(Permissoes.CampanhasEditar)]
     public async Task<IActionResult> Atualizar(Guid id, [FromBody] AtualizarCampanhaRequest request)
     {
         var campanha = await campanhaService.AtualizarAsync(id, request) ?? throw CampanhaNaoEncontrada();
+        await logOperacao.RegistrarAsync(OperacaoLog.CampanhaEditada, "Campanha", id, UsuarioLogadoId());
         return Ok(campanha);
     }
 
     // B36: lista vouchers da campanha. Administrador vê todos; Gestor só suas campanhas.
     [HttpGet("{id:guid}/vouchers")]
-    [Authorize(Roles = "Administrador,Gestor")]
+    [RequerPermissao(Permissoes.CampanhasVer, Permissoes.VouchersVer)]
     public async Task<IActionResult> ListarVouchers(
         Guid id,
         [FromQuery] string? status = null,
@@ -80,10 +90,19 @@ public class CampanhasController(
     }
 
     [HttpDelete("{id:guid}")]
+    [RequerPermissao(Permissoes.CampanhasExcluir)]
     public async Task<IActionResult> Excluir(Guid id)
     {
         var excluido = await campanhaService.ExcluirAsync(id);
-        return excluido ? NoContent() : throw CampanhaNaoEncontrada();
+        if (!excluido) throw CampanhaNaoEncontrada();
+        await logOperacao.RegistrarAsync("CAMPANHA_EXCLUIDA", "Campanha", id, UsuarioLogadoId());
+        return NoContent();
+    }
+
+    private Guid? UsuarioLogadoId()
+    {
+        var sub = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        return Guid.TryParse(sub, out var id) ? id : null;
     }
 
     private static NaoEncontradoException CampanhaNaoEncontrada() =>

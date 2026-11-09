@@ -1,5 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using RSIV.Api.Seguranca;
+using RSIV.Domain.Seguranca;
 using RSIV.Application.Clientes;
 using RSIV.Application.Clientes.DTOs;
 
@@ -7,10 +10,12 @@ namespace RSIV.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/clientes")]
-[Authorize(Roles = "Administrador,Gestor")]
+[Authorize]
+[EnableRateLimiting(SegurancaExtensions.PoliticaGeral)]
 public class ClientesController(IClienteService clienteService) : ControllerBase
 {
     [HttpPost]
+    [RequerPermissao(Permissoes.ClientesGerenciar)]
     public async Task<IActionResult> CriarOuSincronizar([FromBody] CriarClienteRequest request)
     {
         var cpf = SomenteDigitos(request.Cpf);
@@ -20,6 +25,8 @@ public class ClientesController(IClienteService clienteService) : ControllerBase
         var nome = request.Nome?.Trim() ?? string.Empty;
         if (nome.Length == 0)
             return BadRequest(Erro("NOME_OBRIGATORIO", "O nome é obrigatório.", "nome"));
+        if (nome.Length > 200)
+            return BadRequest(Erro("NOME_INVALIDO", "O nome deve ter no máximo 200 caracteres.", "nome"));
 
         var (cliente, criado) = await clienteService.CriarOuSincronizarAsync(cpf, nome);
 
@@ -29,6 +36,7 @@ public class ClientesController(IClienteService clienteService) : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [RequerPermissao(Permissoes.ClientesGerenciar)]
     public async Task<IActionResult> ObterPorId(Guid id)
     {
         var cliente = await clienteService.ObterPorIdAsync(id);

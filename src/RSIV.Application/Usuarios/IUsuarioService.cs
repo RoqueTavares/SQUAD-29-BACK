@@ -6,9 +6,10 @@ namespace RSIV.Application.Usuarios;
 
 public interface IUsuarioService
 {
-    Task<UsuarioResponse> CriarAsync(CriarUsuarioRequest request);
-    Task<PagedResult<UsuarioResponse>> ListarAsync(int page, int pageSize, PerfilUsuario? perfil);
+    Task<UsuarioResponse> CriarAsync(CriarUsuarioRequest request, AtorUsuario ator);
+    Task<PagedResult<UsuarioResponse>> ListarAsync(int page, int pageSize, PerfilUsuario? perfil, string? busca = null, bool? ativo = null);
     Task<UsuarioResponse> ObterPorIdAsync(Guid id);
-    Task<UsuarioResponse> AtualizarAsync(Guid id, AtualizarUsuarioRequest request);
-    Task ExcluirAsync(Guid id, Guid usuarioLogadoId);
+    Task<UsuarioResponse> AtualizarAsync(Guid id, AtualizarUsuarioRequest request, AtorUsuario ator);
+    Task RedefinirSenhaAsync(Guid id, RedefinirSenhaRequest request, AtorUsuario ator);
+    Task ExcluirAsync(Guid id, AtorUsuario ator);
 }
