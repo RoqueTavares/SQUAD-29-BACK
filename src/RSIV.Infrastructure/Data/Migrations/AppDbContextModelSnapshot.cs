@@ -94,6 +94,11 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("valor_beneficio");
 
+                    b.Property<decimal?>("ValorMaximoDesconto")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("valor_maximo_desconto");
+
                     b.HasKey("Id")
                         .HasName("pk_campanha");
 
