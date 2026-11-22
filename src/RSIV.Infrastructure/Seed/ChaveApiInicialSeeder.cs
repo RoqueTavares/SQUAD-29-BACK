@@ -41,7 +41,8 @@ public static class ChaveApiInicialSeeder
         }
 
         var hash = ChaveApiHasher.Hash(chave);
-        if (await db.ChavesApi.AnyAsync(c => c.Hash == hash))
+        // O hash é único entre todos os tenants (a chave identifica o tenant), então a checagem ignora o filtro.
+        if (await db.ChavesApi.IgnoreQueryFilters().AnyAsync(c => c.Hash == hash))
             return;
 
         var nome = config["Seed:ApiKeyNome"]?.Trim();

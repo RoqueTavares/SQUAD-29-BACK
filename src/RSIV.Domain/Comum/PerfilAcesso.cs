@@ -1,7 +1,9 @@
 namespace RSIV.Domain.Comum;
 
-public class PerfilAcesso
+public class PerfilAcesso : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public string Nome { get; set; } = null!;
     public string? Descricao { get; set; }

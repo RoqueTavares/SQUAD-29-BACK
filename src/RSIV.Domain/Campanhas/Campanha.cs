@@ -2,8 +2,10 @@ using RSIV.Domain.Comum;
 
 namespace RSIV.Domain.Campanhas;
 
-public class Campanha
+public class Campanha : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public string Nome { get; set; } = null!;
     public string? Descricao { get; set; }

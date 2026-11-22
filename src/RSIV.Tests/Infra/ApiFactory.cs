@@ -12,6 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
+using RSIV.Domain;
+using RSIV.Domain.Comum;
 using RSIV.Infrastructure.Data;
 
 namespace RSIV.Tests.Infra;
@@ -21,6 +23,9 @@ public class ApiFactory : WebApplicationFactory<Program>
     private readonly string _nomeBanco = $"rsiv-testes-{Guid.NewGuid()}";
 
     public ConcurrentQueue<string> Logs { get; } = new();
+
+    // Tenant em que os clientes de teste e ExecutarNoBancoAsync operam (criado pelo seeder ao subir a API).
+    public static readonly Guid TenantId = Tenant.PadraoId;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -36,14 +41,59 @@ public class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
-    public HttpClient CriarClienteAutenticado(string perfil, Guid? usuarioId = null)
+    public HttpClient CriarClienteAutenticado(string perfil, Guid? usuarioId = null, Guid? tenantId = null)
     {
         var client = CreateClient();
         var id = usuarioId ?? Guid.NewGuid();
-        GarantirUsuario(perfil, id);
+        var tenant = tenantId ?? TenantId;
+        GarantirUsuario(perfil, id, tenantId: tenant);
         client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", GerarToken(perfil, id));
+            new AuthenticationHeaderValue("Bearer", GerarToken(perfil, id, tenant));
         return client;
+    }
+
+    // Cliente cujo token carrega um tenant diferente do tenant real do usuário (ou nenhum, com null).
+    public HttpClient CriarClienteComTenantNoToken(string perfil, Guid? tenantNoToken)
+    {
+        var client = CreateClient();
+        var id = Guid.NewGuid();
+        GarantirUsuario(perfil, id, tenantId: TenantId);
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", GerarToken(perfil, id, tenantNoToken));
+        return client;
+    }
+
+    // Ativa ou suspende um tenant.
+    public async Task DefinirTenantAtivoAsync(Guid tenantId, bool ativo)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var tenant = await db.Tenants.SingleAsync(t => t.Id == tenantId);
+        tenant.Ativo = ativo;
+        await db.SaveChangesAsync();
+    }
+
+    // Cria (se preciso) outro tenant, para testes de isolamento.
+    public async Task<Guid> CriarTenantAsync(string slug)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var existente = await db.Tenants.FirstOrDefaultAsync(t => t.Slug == slug);
+        if (existente is not null) return existente.Id;
+
+        var tenant = new Tenant { Id = Guid.NewGuid(), Nome = slug, Slug = slug, Ativo = true, CreatedAt = DateTime.UtcNow };
+        db.Tenants.Add(tenant);
+        await db.SaveChangesAsync();
+        return tenant.Id;
+    }
+
+    // Executa no banco como um tenant específico (padrão: o tenant dos clientes de teste).
+    public async Task ExecutarNoBancoAsync(Guid tenantId, Func<AppDbContext, Task> acao)
+    {
+        using var scope = Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ITenantContext>().Definir(tenantId);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await acao(db);
     }
 
     // Usuario do portal do cliente (perfil Cliente) vinculado a um cadastro de cliente existente.
@@ -51,22 +101,24 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         var client = CreateClient();
         var id = Guid.NewGuid();
-        GarantirUsuario("Cliente", id, clienteId);
+        GarantirUsuario("Cliente", id, clienteId, TenantId);
         client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", GerarToken("Cliente", id));
+            new AuthenticationHeaderValue("Bearer", GerarToken("Cliente", id, TenantId));
         return client;
     }
 
     // A API revalida o usuario no banco a cada requisicao; o token de teste precisa de um usuario real.
-    private void GarantirUsuario(string perfil, Guid id, Guid? clienteId = null)
+    private void GarantirUsuario(string perfil, Guid id, Guid? clienteId = null, Guid? tenantId = null)
     {
         using var scope = Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ITenantContext>().UsarSistema();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         if (db.Usuarios.Any(u => u.Id == id)) return;
 
         db.Usuarios.Add(new RSIV.Domain.Comum.Usuario
         {
             Id = id,
+            TenantId = tenantId ?? TenantId,
             Nome = $"Teste {perfil}",
             Email = $"{id}@teste.local",
             SenhaHash = "x",
@@ -78,26 +130,25 @@ public class ApiFactory : WebApplicationFactory<Program>
         db.SaveChanges();
     }
 
-    public async Task ExecutarNoBancoAsync(Func<AppDbContext, Task> acao)
-    {
-        using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await acao(db);
-    }
+    public Task ExecutarNoBancoAsync(Func<AppDbContext, Task> acao) => ExecutarNoBancoAsync(TenantId, acao);
 
-    private string GerarToken(string perfil, Guid usuarioId)
+    private string GerarToken(string perfil, Guid usuarioId, Guid? tenantId)
     {
         var config = Services.GetRequiredService<IConfiguration>();
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(config["Jwt:Key"]!));
 
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, usuarioId.ToString()),
+            new(ClaimTypes.Role, perfil)
+        };
+        if (tenantId is { } tenant)
+            claims.Add(new Claim("tenant_id", tenant.ToString()));
+
         var token = new JwtSecurityToken(
             issuer: config["Jwt:Issuer"],
             audience: config["Jwt:Audience"],
-            claims:
-            [
-                new Claim(JwtRegisteredClaimNames.Sub, usuarioId.ToString()),
-                new Claim(ClaimTypes.Role, perfil)
-            ],
+            claims: claims,
             expires: DateTime.UtcNow.AddMinutes(10),
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
 

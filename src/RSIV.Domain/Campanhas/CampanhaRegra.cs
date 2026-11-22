@@ -1,7 +1,9 @@
 namespace RSIV.Domain.Campanhas;
 
-public class CampanhaRegra
+public class CampanhaRegra : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public Guid CampanhaId { get; set; }
     public Guid TipoRegraId { get; set; }

@@ -81,6 +81,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<Guid>("TipoBeneficioId")
                         .HasColumnType("uuid")
                         .HasColumnName("tipo_beneficio_id");
@@ -108,6 +112,9 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasIndex("GrupoId")
                         .HasDatabaseName("ix_campanha_grupo_id");
 
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_campanha_tenant_id");
+
                     b.HasIndex("TipoBeneficioId")
                         .HasDatabaseName("ix_campanha_tipo_beneficio_id");
 
@@ -127,11 +134,18 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("canal_id");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("CampanhaId", "CanalId")
                         .HasName("pk_campanha_canal");
 
                     b.HasIndex("CanalId")
                         .HasDatabaseName("ix_campanha_canal_canal_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_campanha_canal_tenant_id");
 
                     b.ToTable("Campanha_Canal", (string)null);
                 });
@@ -146,11 +160,18 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("loja_id");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("CampanhaId", "LojaId")
                         .HasName("pk_campanha_loja");
 
                     b.HasIndex("LojaId")
                         .HasDatabaseName("ix_campanha_loja_loja_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_campanha_loja_tenant_id");
 
                     b.ToTable("Campanha_Loja", (string)null);
                 });
@@ -185,6 +206,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("quantidade");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<Guid>("TipoRegraId")
                         .HasColumnType("uuid")
                         .HasColumnName("tipo_regra_id");
@@ -203,6 +228,9 @@ namespace RSIV.Infrastructure.Data.Migrations
 
                     b.HasIndex("CampanhaId")
                         .HasDatabaseName("ix_campanha_regra_campanha_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_campanha_regra_tenant_id");
 
                     b.HasIndex("TipoRegraId")
                         .HasDatabaseName("ix_campanha_regra_tipo_regra_id");
@@ -297,6 +325,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("limite_uso_cliente");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<decimal?>("ValorMinimo")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -308,6 +340,9 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasIndex("CampanhaId")
                         .IsUnique()
                         .HasDatabaseName("ux_restricoes_campanha_campanha_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_restricoes_campanha_tenant_id");
 
                     b.ToTable("Restricoes_Campanha", null, t =>
                         {
@@ -355,6 +390,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id")
                         .HasName("pk_solicitacao_publicacao");
 
@@ -366,6 +405,9 @@ namespace RSIV.Infrastructure.Data.Migrations
 
                     b.HasIndex("SolicitanteId")
                         .HasDatabaseName("ix_solicitacao_publicacao_solicitante_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_solicitacao_publicacao_tenant_id");
 
                     b.ToTable("Solicitacao_Publicacao", (string)null);
                 });
@@ -526,6 +568,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<Guid?>("TransacaoOrigemId")
                         .HasColumnType("uuid")
                         .HasColumnName("transacao_origem_id");
@@ -543,7 +589,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasIndex("ClienteId")
                         .HasDatabaseName("ix_voucher_cliente_id");
 
-                    b.HasIndex("Codigo")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_voucher_tenant_id");
+
+                    b.HasIndex("TenantId", "Codigo")
                         .IsUnique()
                         .HasDatabaseName("ux_voucher_codigo");
 
@@ -586,6 +635,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status_novo");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<Guid?>("UsuarioId")
                         .HasColumnType("uuid")
                         .HasColumnName("usuario_id");
@@ -596,6 +649,9 @@ namespace RSIV.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_voucher_historico");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_voucher_historico_tenant_id");
 
                     b.HasIndex("UsuarioId")
                         .HasDatabaseName("ix_voucher_historico_usuario_id");
@@ -637,12 +693,19 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
                         .HasName("pk_canal");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_canal_tenant_id");
 
                     b.ToTable("Canal", (string)null);
                 });
@@ -679,12 +742,19 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("nome");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.HasKey("Id")
                         .HasName("pk_chave_api");
 
                     b.HasIndex("Hash")
                         .IsUnique()
                         .HasDatabaseName("ux_chave_api_hash");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_chave_api_tenant_id");
 
                     b.ToTable("Chave_Api", (string)null);
                 });
@@ -715,6 +785,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nome");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -722,7 +796,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_cliente");
 
-                    b.HasIndex("Cpf")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_cliente_tenant_id");
+
+                    b.HasIndex("TenantId", "Cpf")
                         .IsUnique()
                         .HasDatabaseName("ux_cliente_cpf");
 
@@ -749,12 +826,19 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("nome");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id")
                         .HasName("pk_grupo_lojas");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_grupo_lojas_tenant_id");
 
                     b.ToTable("Grupo_Lojas", (string)null);
                 });
@@ -793,12 +877,19 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("operacao");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<Guid?>("UsuarioId")
                         .HasColumnType("uuid")
                         .HasColumnName("usuario_id");
 
                     b.HasKey("Id")
                         .HasName("pk_log_operacao");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_log_operacao_tenant_id");
 
                     b.HasIndex("UsuarioId")
                         .HasDatabaseName("ix_log_operacao_usuario_id");
@@ -841,6 +932,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -848,12 +943,15 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_loja");
 
-                    b.HasIndex("Cnpj")
-                        .IsUnique()
-                        .HasDatabaseName("ux_loja_cnpj");
-
                     b.HasIndex("GrupoId")
                         .HasDatabaseName("ix_loja_grupo_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_loja_tenant_id");
+
+                    b.HasIndex("TenantId", "Cnpj")
+                        .IsUnique()
+                        .HasDatabaseName("ux_loja_cnpj");
 
                     b.ToTable("Loja", (string)null);
                 });
@@ -888,6 +986,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("text[]")
                         .HasColumnName("permissoes");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -895,7 +997,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_perfil_acesso");
 
-                    b.HasIndex("Nome")
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_perfil_acesso_tenant_id");
+
+                    b.HasIndex("TenantId", "Nome")
                         .IsUnique()
                         .HasDatabaseName("ux_perfil_acesso_nome");
 
@@ -924,6 +1029,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revogado_em");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -937,6 +1046,9 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_refresh_token");
 
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_refresh_token_tenant_id");
+
                     b.HasIndex("TokenHash")
                         .IsUnique()
                         .HasDatabaseName("ux_refresh_token_token_hash");
@@ -944,6 +1056,52 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasIndex("UsuarioId");
 
                     b.ToTable("Refresh_Token", (string)null);
+                });
+
+            modelBuilder.Entity("RSIV.Domain.Comum.Tenant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("slug");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tenant");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tenant_slug");
+
+                    b.ToTable("Tenant", (string)null);
                 });
 
             modelBuilder.Entity("RSIV.Domain.Comum.Usuario", b =>
@@ -1002,6 +1160,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("senha_hash");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1023,6 +1185,9 @@ namespace RSIV.Infrastructure.Data.Migrations
 
                     b.HasIndex("PerfilAcessoId")
                         .HasDatabaseName("ix_usuario_perfil_acesso_id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_usuario_tenant_id");
 
                     b.ToTable("Usuario", null, t =>
                         {
@@ -1062,6 +1227,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<int>("Tentativas")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -1086,6 +1255,9 @@ namespace RSIV.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_job_geracao_voucher");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_job_geracao_voucher_tenant_id");
 
                     b.HasIndex("TransacaoId")
                         .HasDatabaseName("ix_job_geracao_voucher_transacao_id");
@@ -1150,6 +1322,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1186,12 +1362,15 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.HasIndex("LojaId")
                         .HasDatabaseName("ix_transacao_compra_loja_id");
 
-                    b.HasIndex("VendaId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_transacao_compra_venda_id");
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_transacao_compra_tenant_id");
 
                     b.HasIndex("VoucherId")
                         .HasDatabaseName("ix_transacao_compra_voucher_id");
+
+                    b.HasIndex("TenantId", "VendaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_transacao_compra_venda_id");
 
                     b.ToTable("Transacao_Compra", (string)null);
                 });
@@ -1221,6 +1400,10 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("quantidade");
 
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
                     b.Property<Guid>("TransacaoId")
                         .HasColumnType("uuid")
                         .HasColumnName("transacao_id");
@@ -1237,6 +1420,9 @@ namespace RSIV.Infrastructure.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_transacao_item");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_transacao_item_tenant_id");
 
                     b.HasIndex("TransacaoId")
                         .HasDatabaseName("ix_transacao_item_transacao_id");
@@ -1258,6 +1444,13 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_campanha_grupo_lojas_grupo_id");
+
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_campanha_tenant_tenant_id");
 
                     b.HasOne("RSIV.Domain.Campanhas.TipoBeneficio", "TipoBeneficio")
                         .WithMany("Campanhas")
@@ -1289,6 +1482,13 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_campanha_canal_canal_canal_id");
 
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_campanha_canal_tenant_tenant_id");
+
                     b.Navigation("Campanha");
 
                     b.Navigation("Canal");
@@ -1310,6 +1510,13 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_campanha_loja_loja_loja_id");
 
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_campanha_loja_tenant_tenant_id");
+
                     b.Navigation("Campanha");
 
                     b.Navigation("Loja");
@@ -1323,6 +1530,13 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_campanha_regra_campanha_campanha_id");
+
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_campanha_regra_tenant_tenant_id");
 
                     b.HasOne("RSIV.Domain.Campanhas.TipoRegra", "TipoRegra")
                         .WithMany("Regras")
@@ -1357,6 +1571,13 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_restricoes_campanha_campanha_campanha_id");
 
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_restricoes_campanha_tenant_tenant_id");
+
                     b.Navigation("Campanha");
                 });
 
@@ -1382,6 +1603,13 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_solicitacao_publicacao_usuario_solicitante_id");
 
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_solicitacao_publicacao_tenant_tenant_id");
+
                     b.Navigation("Analista");
 
                     b.Navigation("Campanha");
@@ -1405,6 +1633,13 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_voucher_cliente_cliente_id");
 
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_voucher_tenant_tenant_id");
+
                     b.HasOne("RSIV.Domain.Vendas.TransacaoCompra", null)
                         .WithMany()
                         .HasForeignKey("TransacaoOrigemId")
@@ -1418,6 +1653,13 @@ namespace RSIV.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("RSIV.Domain.Campanhas.VoucherHistorico", b =>
                 {
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_voucher_historico_tenant_tenant_id");
+
                     b.HasOne("RSIV.Domain.Comum.Usuario", "Usuario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
@@ -1436,8 +1678,55 @@ namespace RSIV.Infrastructure.Data.Migrations
                     b.Navigation("Voucher");
                 });
 
+            modelBuilder.Entity("RSIV.Domain.Comum.Canal", b =>
+                {
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_canal_tenant_tenant_id");
+                });
+
+            modelBuilder.Entity("RSIV.Domain.Comum.ChaveApi", b =>
+                {
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_chave_api_tenant_tenant_id");
+                });
+
+            modelBuilder.Entity("RSIV.Domain.Comum.Cliente", b =>
+                {
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cliente_tenant_tenant_id");
+                });
+
+            modelBuilder.Entity("RSIV.Domain.Comum.GrupoLojas", b =>
+                {
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_grupo_lojas_tenant_tenant_id");
+                });
+
             modelBuilder.Entity("RSIV.Domain.Comum.LogOperacao", b =>
                 {
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_log_operacao_tenant_tenant_id");
+
                     b.HasOne("RSIV.Domain.Comum.Usuario", "Usuario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
@@ -1456,11 +1745,35 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_loja_grupo_lojas_grupo_id");
 
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_loja_tenant_tenant_id");
+
                     b.Navigation("Grupo");
+                });
+
+            modelBuilder.Entity("RSIV.Domain.Comum.PerfilAcesso", b =>
+                {
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_perfil_acesso_tenant_tenant_id");
                 });
 
             modelBuilder.Entity("RSIV.Domain.Comum.RefreshToken", b =>
                 {
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_refresh_token_tenant_tenant_id");
+
                     b.HasOne("RSIV.Domain.Comum.Usuario", "Usuario")
                         .WithMany()
                         .HasForeignKey("UsuarioId")
@@ -1491,6 +1804,13 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_usuario_perfil_acesso_perfil_acesso_id");
 
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_usuario_tenant_tenant_id");
+
                     b.Navigation("Cliente");
 
                     b.Navigation("Grupo");
@@ -1500,6 +1820,13 @@ namespace RSIV.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("RSIV.Domain.Vendas.JobGeracaoVoucher", b =>
                 {
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_job_geracao_voucher_tenant_tenant_id");
+
                     b.HasOne("RSIV.Domain.Vendas.TransacaoCompra", "Transacao")
                         .WithMany()
                         .HasForeignKey("TransacaoId")
@@ -1533,6 +1860,13 @@ namespace RSIV.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_transacao_compra_loja_loja_id");
 
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_transacao_compra_tenant_tenant_id");
+
                     b.HasOne("RSIV.Domain.Campanhas.Voucher", "Voucher")
                         .WithMany("Transacoes")
                         .HasForeignKey("VoucherId")
@@ -1550,6 +1884,13 @@ namespace RSIV.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("RSIV.Domain.Vendas.TransacaoItem", b =>
                 {
+                    b.HasOne("RSIV.Domain.Comum.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_transacao_item_tenant_tenant_id");
+
                     b.HasOne("RSIV.Domain.Vendas.TransacaoCompra", "Transacao")
                         .WithMany("Itens")
                         .HasForeignKey("TransacaoId")

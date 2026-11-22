@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using RSIV.Application.Vendas;
+using RSIV.Domain;
+using RSIV.Domain.Comum;
 using RSIV.Domain.Vendas;
 using RSIV.Infrastructure.Data;
 using RSIV.Infrastructure.Services;
@@ -98,6 +100,14 @@ public class ProcessadorJobsVoucherTests
         var nomeBanco = $"jobs-{Guid.NewGuid()}";
         var services = new ServiceCollection();
         services.AddDbContext<AppDbContext>(o => o.UseInMemoryDatabase(nomeBanco));
+        // Cada escopo nasce no tenant padrão (como o escopo de uma requisição); o processador troca para
+        // modo sistema / tenant do job por conta própria.
+        services.AddScoped<ITenantContext>(_ =>
+        {
+            var tenant = new TenantContext();
+            tenant.Definir(Tenant.PadraoId);
+            return tenant;
+        });
         services.AddScoped<IGeradorVouchers>(sp => geradorFake ?? new GeradorVouchers(
             sp.GetRequiredService<AppDbContext>(), CenarioVendas.NovoMotor(), NullLogger<GeradorVouchers>.Instance));
         services.AddSingleton(opcoes);

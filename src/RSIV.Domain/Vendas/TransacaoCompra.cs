@@ -3,8 +3,10 @@ using RSIV.Domain.Comum;
 
 namespace RSIV.Domain.Vendas;
 
-public class TransacaoCompra
+public class TransacaoCompra : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public Guid VendaId { get; set; }
     public Guid ClienteId { get; set; }

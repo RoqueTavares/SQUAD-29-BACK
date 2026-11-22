@@ -21,6 +21,7 @@ using RSIV.Application.Usuarios;
 using RSIV.Infrastructure.Data;
 using RSIV.Infrastructure.Seed;
 using RSIV.Infrastructure.Services;
+using RSIV.Domain;
 using RSIV.Domain.Campanhas;
 using RSIV.Domain.Campanhas.Avaliadores;
 
@@ -37,6 +38,9 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+// Tenant da requisição (definido pela autenticação) ou do escopo do worker. Deve vir antes do AppDbContext ser usado.
+builder.Services.AddScoped<ITenantContext, TenantContext>();
 
 builder.Services.AddAutenticacao(builder.Configuration);
 builder.Services.AddAutorizacaoRsiv();
@@ -95,17 +99,26 @@ using (var scope = app.Services.CreateScope())
     if (app.Configuration.GetValue("Database:MigrarAoIniciar", false) && db.Database.IsRelational())
         await db.Database.MigrateAsync();
 
-    await AdministradorInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
-    await ChaveApiInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
+    // Seeders rodam dentro do tenant inicial: o escopo começa em modo sistema só para localizá-lo/criá-lo.
+    var tenantContexto = scope.ServiceProvider.GetRequiredService<ITenantContext>();
+    tenantContexto.UsarSistema();
+    var tenantInicialId = await TenantInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
+    if (tenantInicialId is { } tenantId)
+    {
+        tenantContexto.Definir(tenantId);
 
-    // Dados de demonstração são opcionais: uma falha aqui não pode derrubar a API.
-    try
-    {
-        await DadosDemonstracaoSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
-    }
-    catch (Exception ex)
-    {
-        app.Logger.LogError(ex, "Falha ao criar os dados de demonstração; a API continua sem eles.");
+        await AdministradorInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
+        await ChaveApiInicialSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
+
+        // Dados de demonstração são opcionais: uma falha aqui não pode derrubar a API.
+        try
+        {
+            await DadosDemonstracaoSeeder.ExecutarAsync(db, app.Configuration, app.Logger);
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogError(ex, "Falha ao criar os dados de demonstração; a API continua sem eles.");
+        }
     }
 }
 

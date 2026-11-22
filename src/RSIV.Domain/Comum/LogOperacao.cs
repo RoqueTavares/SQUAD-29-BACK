@@ -1,7 +1,9 @@
 namespace RSIV.Domain.Comum;
 
-public class LogOperacao
+public class LogOperacao : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public Guid? UsuarioId { get; set; }
     public string Operacao { get; set; } = null!;

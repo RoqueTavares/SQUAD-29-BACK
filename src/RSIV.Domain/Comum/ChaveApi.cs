@@ -1,7 +1,9 @@
 namespace RSIV.Domain.Comum;
 
-public class ChaveApi
+public class ChaveApi : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public string Nome { get; set; } = null!;
     public string Hash { get; set; } = null!;

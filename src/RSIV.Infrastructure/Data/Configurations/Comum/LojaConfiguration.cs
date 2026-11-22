@@ -20,7 +20,7 @@ public class LojaConfiguration : IEntityTypeConfiguration<Loja>
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");
 
-        builder.HasIndex(x => x.Cnpj).IsUnique().HasDatabaseName("ux_loja_cnpj");
+        builder.HasIndex(x => new { x.TenantId, x.Cnpj }).IsUnique().HasDatabaseName("ux_loja_cnpj");
         builder.HasIndex(x => x.GrupoId).HasDatabaseName("ix_loja_grupo_id");
 
         builder.HasOne(x => x.Grupo)

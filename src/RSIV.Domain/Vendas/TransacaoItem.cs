@@ -1,7 +1,9 @@
 namespace RSIV.Domain.Vendas;
 
-public class TransacaoItem
+public class TransacaoItem : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public Guid TransacaoId { get; set; }
     public Guid ProdutoId { get; set; }

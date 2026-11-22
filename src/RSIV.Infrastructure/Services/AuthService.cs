@@ -21,12 +21,13 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
     public async Task<SessaoAutenticada?> LoginAsync(LoginCommand command)
     {
         var email = EmailNormalizador.Normalizar(command.Email);
-        var usuario = await db.Usuarios.Include(u => u.PerfilAcesso).FirstOrDefaultAsync(u => u.Email == email);
+        // Login é anterior ao tenant: o e-mail é único globalmente e é ele que resolve o tenant do usuário.
+        var usuario = await db.Usuarios.IgnoreQueryFilters().Include(u => u.PerfilAcesso).FirstOrDefaultAsync(u => u.Email == email);
 
         // Confere a senha mesmo sem usuário, para o tempo de resposta não revelar quais e-mails existem.
         var senhaConfere = BCrypt.Net.BCrypt.Verify(command.Senha, usuario?.SenhaHash ?? HashFicticio);
 
-        if (usuario is null || !usuario.Ativo || !senhaConfere)
+        if (usuario is null || !usuario.Ativo || !senhaConfere || !await TenantAtivoAsync(usuario.TenantId))
             return null;
 
         var sessao = EmitirSessao(usuario);
@@ -37,6 +38,7 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
     public async Task<SessaoAutenticada> RenovarAsync(string refreshToken)
     {
         var token = await db.RefreshTokens
+            .IgnoreQueryFilters()
             .Include(t => t.Usuario).ThenInclude(u => u.PerfilAcesso)
             .FirstOrDefaultAsync(t => t.TokenHash == HashDoToken(refreshToken))
             ?? throw SessaoInvalida();
@@ -49,7 +51,7 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
             throw SessaoInvalida();
         }
 
-        if (token.ExpiraEm <= DateTime.UtcNow || !token.Usuario.Ativo)
+        if (token.ExpiraEm <= DateTime.UtcNow || !token.Usuario.Ativo || !await TenantAtivoAsync(token.Usuario.TenantId))
             throw SessaoInvalida();
 
         token.RevogadoEm = DateTime.UtcNow;
@@ -62,7 +64,7 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
     {
         if (string.IsNullOrEmpty(refreshToken)) return;
 
-        var token = await db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == HashDoToken(refreshToken));
+        var token = await db.RefreshTokens.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.TokenHash == HashDoToken(refreshToken));
         if (token is null || token.RevogadoEm is not null) return;
 
         token.RevogadoEm = DateTime.UtcNow;
@@ -85,6 +87,7 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
         db.RefreshTokens.Add(new RefreshToken
         {
             Id = Guid.NewGuid(),
+            TenantId = usuario.TenantId,
             UsuarioId = usuario.Id,
             TokenHash = HashDoToken(refreshToken),
             CreatedAt = agora,
@@ -108,7 +111,8 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
             new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, usuario.Email),
             new(ClaimTypes.Role, usuario.Perfil),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(Permissoes.TenantIdClaim, usuario.TenantId.ToString())
         };
         if (usuario.ClienteId is { } clienteId)
             claims.Add(new Claim(Permissoes.ClienteIdClaim, clienteId.ToString()));
@@ -128,12 +132,17 @@ public class AuthService(AppDbContext db, IConfiguration config) : IAuthService
     {
         var agora = DateTime.UtcNow;
         var ativos = await db.RefreshTokens
+            .IgnoreQueryFilters()
             .Where(t => t.UsuarioId == usuarioId && t.RevogadoEm == null)
             .ToListAsync();
 
         foreach (var token in ativos)
             token.RevogadoEm = agora;
     }
+
+    // Tenant suspenso não autentica nem renova sessão.
+    private Task<bool> TenantAtivoAsync(Guid tenantId) =>
+        db.Tenants.AnyAsync(t => t.Id == tenantId && t.Ativo);
 
     private static string GerarRefreshToken() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(TamanhoRefreshTokenBytes))

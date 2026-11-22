@@ -1,7 +1,9 @@
 namespace RSIV.Domain.Comum;
 
-public class RefreshToken
+public class RefreshToken : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public Guid UsuarioId { get; set; }
     public string TokenHash { get; set; } = null!;

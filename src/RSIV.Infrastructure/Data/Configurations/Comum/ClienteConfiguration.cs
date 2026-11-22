@@ -18,6 +18,6 @@ public class ClienteConfiguration : IEntityTypeConfiguration<Cliente>
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");
 
-        builder.HasIndex(x => x.Cpf).IsUnique().HasDatabaseName("ux_cliente_cpf");
+        builder.HasIndex(x => new { x.TenantId, x.Cpf }).IsUnique().HasDatabaseName("ux_cliente_cpf");
     }
 }
