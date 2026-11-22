@@ -2,8 +2,10 @@ namespace RSIV.Domain.Vendas;
 
 // B30 — job durável que pede a geração dos vouchers de uma compra.
 // Fica na mesma gravação da compra; o worker o processa com nova tentativa e registra a falha.
-public class JobGeracaoVoucher
+public class JobGeracaoVoucher : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public Guid TransacaoId { get; set; }
     public StatusJobGeracao Status { get; set; }

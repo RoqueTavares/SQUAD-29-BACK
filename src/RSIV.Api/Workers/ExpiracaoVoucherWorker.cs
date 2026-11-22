@@ -1,4 +1,5 @@
 using RSIV.Application.Vouchers;
+using RSIV.Domain;
 
 namespace RSIV.Api.Workers;
 
@@ -20,6 +21,8 @@ public class ExpiracaoVoucherWorker(
                 try
                 {
                     using var scope = scopeFactory.CreateScope();
+                    // Rotina interna: atravessa os tenants; o histórico/log gravados levam o tenant do próprio voucher.
+                    scope.ServiceProvider.GetRequiredService<ITenantContext>().UsarSistema();
                     var service = scope.ServiceProvider.GetRequiredService<IVoucherStatusService>();
                     var expirados = await service.ExpirarVencidosAsync(stoppingToken);
                     if (expirados > 0)

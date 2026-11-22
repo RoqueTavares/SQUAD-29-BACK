@@ -2,8 +2,10 @@ using RSIV.Domain.Campanhas;
 
 namespace RSIV.Domain.Comum;
 
-public class GrupoLojas
+public class GrupoLojas : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public string Nome { get; set; } = null!;
     public DateTime CreatedAt { get; set; }

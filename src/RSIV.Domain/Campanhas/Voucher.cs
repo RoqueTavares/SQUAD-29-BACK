@@ -3,8 +3,10 @@ using RSIV.Domain.Vendas;
 
 namespace RSIV.Domain.Campanhas;
 
-public class Voucher
+public class Voucher : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public string Codigo { get; set; } = null!;
     public Guid CampanhaId { get; set; }

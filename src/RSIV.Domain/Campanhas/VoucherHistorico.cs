@@ -2,8 +2,10 @@ using RSIV.Domain.Comum;
 
 namespace RSIV.Domain.Campanhas;
 
-public class VoucherHistorico
+public class VoucherHistorico : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public Guid VoucherId { get; set; }
     public Guid? UsuarioId { get; set; }

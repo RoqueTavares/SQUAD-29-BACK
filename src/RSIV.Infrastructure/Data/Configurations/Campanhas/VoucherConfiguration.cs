@@ -27,7 +27,7 @@ public class VoucherConfiguration : IEntityTypeConfiguration<Voucher>
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");
 
-        builder.HasIndex(x => x.Codigo).IsUnique().HasDatabaseName("ux_voucher_codigo");
+        builder.HasIndex(x => new { x.TenantId, x.Codigo }).IsUnique().HasDatabaseName("ux_voucher_codigo");
         builder.HasIndex(x => x.CampanhaId).HasDatabaseName("ix_voucher_campanha_id");
         builder.HasIndex(x => x.ClienteId).HasDatabaseName("ix_voucher_cliente_id");
         // B30: uma compra gera no máximo um voucher por campanha, mesmo se reprocessada.

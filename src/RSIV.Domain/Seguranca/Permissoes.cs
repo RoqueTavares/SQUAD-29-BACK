@@ -9,6 +9,7 @@ public static class Permissoes
 {
     public const string TipoClaim = "permissao";
     public const string ClienteIdClaim = "cliente_id";
+    public const string TenantIdClaim = "tenant_id";
 
     public const string CampanhasVer = "campanhas.ver";
     public const string CampanhasCriar = "campanhas.criar";

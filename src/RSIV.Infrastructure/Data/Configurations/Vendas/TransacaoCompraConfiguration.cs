@@ -28,7 +28,7 @@ public class TransacaoCompraConfiguration : IEntityTypeConfiguration<TransacaoCo
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");
 
-        builder.HasIndex(x => x.VendaId).IsUnique().HasDatabaseName("ux_transacao_compra_venda_id");
+        builder.HasIndex(x => new { x.TenantId, x.VendaId }).IsUnique().HasDatabaseName("ux_transacao_compra_venda_id");
         builder.HasIndex(x => x.ClienteId).HasDatabaseName("ix_transacao_compra_cliente_id");
         builder.HasIndex(x => x.LojaId).HasDatabaseName("ix_transacao_compra_loja_id");
         builder.HasIndex(x => x.CanalId).HasDatabaseName("ix_transacao_compra_canal_id");

@@ -6,7 +6,9 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using RSIV.Api.Errors;
 using RSIV.Application.Seguranca;
+using RSIV.Domain;
 using RSIV.Domain.Enums;
+using RSIV.Domain.Seguranca;
 using RSIV.Infrastructure.Data;
 
 namespace RSIV.Api.Seguranca;
@@ -15,7 +17,8 @@ public class ApiKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
-    AppDbContext db)
+    AppDbContext db,
+    ITenantContext tenant)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string Esquema = "ApiKey";
@@ -34,18 +37,23 @@ public class ApiKeyAuthenticationHandler(
             return AuthenticateResult.Fail("Chave de API inválida.");
 
         var hash = ChaveApiHasher.Hash(chave);
+        // A chave é que identifica o tenant, então a busca atravessa tenants (o hash é único globalmente).
         var registro = await db.ChavesApi
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .FirstOrDefaultAsync(c => c.Hash == hash && c.Ativo, Context.RequestAborted);
 
-        if (registro is null)
+        if (registro is null || !await db.Tenants.AnyAsync(t => t.Id == registro.TenantId && t.Ativo, Context.RequestAborted))
             return AuthenticateResult.Fail("Chave de API inválida.");
+
+        tenant.Definir(registro.TenantId);
 
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, registro.Id.ToString()),
             new Claim(ClaimTypes.Name, registro.Nome),
-            new Claim(ClaimTypes.Role, PerfilAplicacao)
+            new Claim(ClaimTypes.Role, PerfilAplicacao),
+            new Claim(Permissoes.TenantIdClaim, registro.TenantId.ToString())
         };
 
         var identidade = new ClaimsIdentity(claims, Scheme.Name);

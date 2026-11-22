@@ -1,7 +1,9 @@
 namespace RSIV.Domain.Campanhas;
 
-public class RestricaoCampanha
+public class RestricaoCampanha : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public Guid CampanhaId { get; set; }
     public decimal? ValorMinimo { get; set; }

@@ -21,13 +21,13 @@ public class VoucherStatusService(AppDbContext db) : IVoucherStatusService
                      && v.DataValidade != null
                      && v.DataValidade < agora
                      && !db.VouchersHistorico.Any(h => h.VoucherId == v.Id && h.StatusNovo == StatusVoucher.Expirado))
-            .Select(v => v.Id)
+            .Select(v => new { v.Id, v.TenantId })
             .ToListAsync(ct);
 
         if (voucherIds.Count == 0) return 0;
 
         var expirados = 0;
-        foreach (var id in voucherIds)
+        foreach (var (id, tenantId) in voucherIds.Select(v => (v.Id, v.TenantId)))
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var afetadas = await db.Vouchers
@@ -45,6 +45,7 @@ public class VoucherStatusService(AppDbContext db) : IVoucherStatusService
             db.VouchersHistorico.Add(new VoucherHistorico
             {
                 Id = Guid.NewGuid(),
+                TenantId = tenantId,
                 VoucherId = id,
                 UsuarioId = null,
                 StatusAnterior = StatusVoucher.Disponivel,
@@ -55,6 +56,7 @@ public class VoucherStatusService(AppDbContext db) : IVoucherStatusService
             db.LogsOperacao.Add(new RSIV.Domain.Comum.LogOperacao
             {
                 Id = Guid.NewGuid(),
+                TenantId = tenantId,
                 Operacao = RSIV.Domain.Comum.OperacaoLog.VoucherExpirado,
                 Entidade = "Voucher",
                 EntidadeId = id,

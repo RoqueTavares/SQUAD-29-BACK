@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using RSIV.Api.Errors;
+using RSIV.Domain;
 using RSIV.Domain.Enums;
 using RSIV.Domain.Seguranca;
 using RSIV.Infrastructure.Data;
@@ -81,7 +82,22 @@ public static class SegurancaExtensions
                         return;
                     }
 
+                    // O tenant sai da claim assinada do token; todas as consultas seguintes ficam restritas a ele.
+                    if (!Guid.TryParse(context.Principal?.FindFirstValue(Permissoes.TenantIdClaim), out var tenantId))
+                    {
+                        context.Fail("Token sem identificacao do tenant.");
+                        return;
+                    }
+
                     var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                    if (!await db.Tenants.AnyAsync(t => t.Id == tenantId && t.Ativo))
+                    {
+                        context.Fail("Tenant inativo ou inexistente.");
+                        return;
+                    }
+
+                    context.HttpContext.RequestServices.GetRequiredService<ITenantContext>().Definir(tenantId);
+
                     var usuario = await db.Usuarios
                         .AsNoTracking()
                         .Include(u => u.PerfilAcesso)

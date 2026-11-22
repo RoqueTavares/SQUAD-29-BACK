@@ -43,6 +43,8 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
 - **Chaves estrangeiras**: sempre no padrão `entidade_id` (sem exceção).
 - **Status e tipos de regra**: os valores possíveis de `status` e do tipo da regra
   **ainda estão em definição pelo grupo** — não assumir um enum fechado sem confirmar.
+- **Multi-tenancy**: toda tabela de dados tem também `tenant_id` (uuid, FK → `Tenant`), exceto os catálogos
+  globais `Tipo_Regra`, `Tipo_Beneficio` e `Campo_Parametro` (ver seção 8).
 
 ## 3. Entidades e relacionamentos
 
@@ -88,8 +90,9 @@ mesmo banco de dados**, não há bancos separados nem replicação entre eles.
   categoria, quantidade e valor unitário.
 
 ### Segurança
+- **`Tenant`**: organização dona de um conjunto isolado de dados (seção 8).
 - **`Chave_Api`**: credencial do sistema de vendas. Guarda apenas o hash SHA-256 da
-  chave, o nome de identificação e a flag `ativo`.
+  chave, o nome de identificação, a flag `ativo` e o `tenant_id` a que pertence.
 
 ### Rastreabilidade
 - **`Voucher_Historico`**: registra cada troca de status do voucher
@@ -225,7 +228,29 @@ mudar essa decisão de arquitetura (o que exigiria atualizar este documento).
   caracteres, exclusão com 409 se houver lojas, campanhas ou usuários; registra `GRUPO_LOJAS_*` em `Log_Operacao`.
 - `DadosDemonstracaoSeeder` (`Seed:DadosDemonstracao=true`) só roda em banco sem campanhas e sem vouchers `DEMO-*`.
 
-## 8. O que ainda está em aberto
+## 8. Multi-tenancy
+
+Decisão e detalhes em [adr/0001-multi-tenancy.md](adr/0001-multi-tenancy.md).
+
+- **`Tenant`** (nova): organização dona dos dados. Campos: `id` (uuid), `nome`, `slug` (único), `ativo`,
+  `created_at`, `updated_at`. A migration `MultiTenant` cria o tenant padrão (`slug = padrao`,
+  id fixo `00000000-0000-0000-0000-00000000a001`) e atribui a ele os dados que já existiam.
+- **Isolamento**: banco único; toda tabela de dados tem `tenant_id` (uuid, FK → `Tenant`, índice). Ficam
+  **globais**, sem `tenant_id`: `Tipo_Regra`, `Tipo_Beneficio` e `Campo_Parametro`. O `AppDbContext` filtra por
+  tenant em toda consulta e preenche `tenant_id` ao gravar; gravar em outro tenant é erro.
+- **Identificação**: o JWT leva a claim `tenant_id` (emitida no login) e a `Chave_Api` pertence a um tenant.
+  Nunca vem de header ou parâmetro. Token sem a claim, ou com tenant que não é o do usuário, responde 401.
+  Tenant com `ativo = false` perde acesso na hora (token, chave de API, login e refresh).
+- **Unicidade**: por tenant — CPF do cliente, CNPJ da loja, nome do perfil de acesso, código do voucher e
+  `venda_id`. Global — e-mail do usuário (o login não pede o tenant), hash da chave de API e refresh token.
+- **Rotinas de background** (geração e expiração de vouchers) rodam em modo sistema; cada job/linha mantém o
+  tenant de origem. SQL cru não recebe o filtro e precisa filtrar `tenant_id` à mão.
+- **Configuração**: `Seed:TenantSlug` e `Seed:TenantNome` definem o tenant em que rodam os seeders (administrador
+  inicial, chave de API inicial e dados de demonstração).
+- **Em aberto**: API/perfil de super-administrador para provisionar tenants, Row-Level Security no PostgreSQL e
+  quem pode editar os catálogos globais.
+
+## 9. O que ainda está em aberto
 
 - Valores possíveis de `status` (campanha e solicitação) — em definição.
 - Valores possíveis de tipo de regra — em definição.

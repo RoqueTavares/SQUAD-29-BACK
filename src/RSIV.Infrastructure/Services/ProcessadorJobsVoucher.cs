@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RSIV.Application.Vendas;
+using RSIV.Domain;
 using RSIV.Domain.Vendas;
 using RSIV.Infrastructure.Data;
 
@@ -20,31 +21,34 @@ public class ProcessadorJobsVoucher(
 
     public async Task<int> ProcessarPendentesAsync(CancellationToken ct = default)
     {
-        List<Guid> ids;
+        List<(Guid Id, Guid TenantId)> jobs;
         using (var scope = scopeFactory.CreateScope())
         {
+            // O worker atravessa tenants; cada job é executado depois dentro do seu próprio tenant.
+            scope.ServiceProvider.GetRequiredService<ITenantContext>().UsarSistema();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var agora = DateTime.UtcNow;
-            ids = await db.JobsGeracaoVoucher
+            var encontrados = await db.JobsGeracaoVoucher
                 .AsNoTracking()
                 .Where(PredicadoDisponivel(agora))
                 .OrderBy(j => j.ProximaTentativaEm)
-                .Select(j => j.Id)
+                .Select(j => new { j.Id, j.TenantId })
                 .Take(opcoes.LoteTamanho)
                 .ToListAsync(ct);
+            jobs = encontrados.Select(j => (j.Id, j.TenantId)).ToList();
         }
 
         var concluidos = 0;
-        foreach (var id in ids)
+        foreach (var (id, tenantId) in jobs)
         {
-            if (await ProcessarJobAsync(id, ct))
+            if (await ProcessarJobAsync(id, tenantId, ct))
                 concluidos++;
         }
 
         return concluidos;
     }
 
-    private async Task<bool> ProcessarJobAsync(Guid jobId, CancellationToken ct)
+    private async Task<bool> ProcessarJobAsync(Guid jobId, Guid tenantId, CancellationToken ct)
     {
         var transacaoId = await ReivindicarAsync(jobId, ct);
         if (transacaoId is null)
@@ -53,6 +57,7 @@ public class ProcessadorJobsVoucher(
         try
         {
             using var scope = scopeFactory.CreateScope();
+            scope.ServiceProvider.GetRequiredService<ITenantContext>().Definir(tenantId);
             var gerador = scope.ServiceProvider.GetRequiredService<IGeradorVouchers>();
             await gerador.GerarAsync(transacaoId.Value, ct);
 
@@ -80,6 +85,7 @@ public class ProcessadorJobsVoucher(
     private async Task<Guid?> ReivindicarAsync(Guid jobId, CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ITenantContext>().UsarSistema();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var agora = DateTime.UtcNow;
 
@@ -135,6 +141,7 @@ public class ProcessadorJobsVoucher(
     private async Task AtualizarAsync(Guid jobId, Action<JobGeracaoVoucher> alterar, CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ITenantContext>().UsarSistema();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var job = await db.JobsGeracaoVoucher.FirstAsync(j => j.Id == jobId, ct);

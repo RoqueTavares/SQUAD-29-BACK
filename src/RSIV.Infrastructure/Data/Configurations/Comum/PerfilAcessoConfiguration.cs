@@ -19,6 +19,6 @@ public class PerfilAcessoConfiguration : IEntityTypeConfiguration<PerfilAcesso>
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamp with time zone").HasDefaultValueSql("now()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamp with time zone");
 
-        builder.HasIndex(x => x.Nome).IsUnique().HasDatabaseName("ux_perfil_acesso_nome");
+        builder.HasIndex(x => new { x.TenantId, x.Nome }).IsUnique().HasDatabaseName("ux_perfil_acesso_nome");
     }
 }

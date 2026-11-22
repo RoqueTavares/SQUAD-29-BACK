@@ -3,8 +3,10 @@ using RSIV.Domain.Vendas;
 
 namespace RSIV.Domain.Comum;
 
-public class Canal
+public class Canal : ITenantScoped
 {
+    public Guid TenantId { get; set; }
+
     public Guid Id { get; set; }
     public string Nome { get; set; } = null!;
     public string Status { get; set; } = null!;
