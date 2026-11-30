@@ -16,18 +16,16 @@ public class CampanhaDesempenhoService(AppDbContext db) : ICampanhaDesempenhoSer
 
         var agora = DateTime.UtcNow;
 
-        var vouchers = await db.Vouchers
-            .AsNoTracking()
-            .Where(v => v.CampanhaId == campanhaId)
-            .Select(v => new { v.Status, v.DataValidade, v.ClienteId })
-            .ToListAsync(ct);
+        // Agregação no banco: não traz uma linha por voucher para a memória (campanhas grandes têm centenas de milhares).
+        // As consultas são sequenciais porque o DbContext não suporta operações concorrentes.
+        var vouchers = db.Vouchers.AsNoTracking().Where(v => v.CampanhaId == campanhaId);
 
-        var gerados = vouchers.Count;
-        var utilizados = vouchers.Count(v => v.Status == StatusVoucher.Utilizado);
-        var expirados = vouchers.Count(v =>
+        var gerados = await vouchers.CountAsync(ct);
+        var utilizados = await vouchers.CountAsync(v => v.Status == StatusVoucher.Utilizado, ct);
+        var expirados = await vouchers.CountAsync(v =>
             v.Status == StatusVoucher.Expirado ||
-            (v.Status == StatusVoucher.Disponivel && v.DataValidade != null && v.DataValidade < agora));
-        var clientesContemplados = vouchers.Select(v => v.ClienteId).Distinct().Count();
+            (v.Status == StatusVoucher.Disponivel && v.DataValidade != null && v.DataValidade < agora), ct);
+        var clientesContemplados = await vouchers.Select(v => v.ClienteId).Distinct().CountAsync(ct);
         var taxaUtilizacao = gerados > 0 ? (decimal)utilizados / gerados : 0m;
 
         return new DesempenhoCampanhaResponse(gerados, utilizados, expirados, clientesContemplados, taxaUtilizacao);
