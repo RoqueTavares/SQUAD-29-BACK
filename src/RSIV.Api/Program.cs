@@ -146,8 +146,9 @@ else
 }
 
 app.UseCors(SegurancaExtensions.PoliticaFrontend);
-app.UseRateLimiter();
+// Depois da autenticação para que o limite global possa particionar pelo usuário.
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
