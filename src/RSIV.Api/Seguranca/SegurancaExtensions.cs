@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -164,6 +166,31 @@ public static class SegurancaExtensions
                 .WithHeaders("Content-Type", "Accept")
                 .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
                 .AllowCredentials()));
+
+        return services;
+    }
+
+    // Atrás de um proxy com TLS, RemoteIpAddress é sempre o IP do proxy: sem isto, todos os clientes dividem o mesmo
+    // balde do rate limiting. Só os proxies listados em Proxy:Confiaveis podem informar o IP/esquema reais.
+    // Sem lista configurada, os cabeçalhos encaminhados são ignorados (padrão seguro).
+    public static IServiceCollection AddProxiesConfiaveis(this IServiceCollection services, IConfiguration config)
+    {
+        var proxies = (config.GetSection("Proxy:Confiaveis").Get<string[]>() ?? [])
+            .Select(IPAddress.Parse)
+            .ToArray();
+
+        if (proxies.Length == 0)
+            return services;
+
+        services.Configure<ForwardedHeadersOptions>(opcoes =>
+        {
+            opcoes.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            opcoes.ForwardLimit = 1;
+            opcoes.KnownNetworks.Clear();
+            opcoes.KnownProxies.Clear();
+            foreach (var ip in proxies)
+                opcoes.KnownProxies.Add(ip);
+        });
 
         return services;
     }
