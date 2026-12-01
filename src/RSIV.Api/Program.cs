@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using System.Text.Json.Serialization;
 using RSIV.Api.Errors;
+using RSIV.Api.Saude;
 using RSIV.Api.Seguranca;
 using RSIV.Api.Workers;
 using RSIV.Application.Auth;
@@ -35,6 +37,9 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 builder.Services.AddTratamentoDeErros();
 builder.Services.AddOpenApi();
+
+builder.Services.AddHealthChecks()
+    .AddCheck<BancoDadosHealthCheck>("banco");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
@@ -150,6 +155,9 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Sondas para orquestrador/compose: "live" só indica que o processo responde; "ready" também exige o banco.
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready").AllowAnonymous();
 app.MapControllers();
 await app.RunAsync();
 
