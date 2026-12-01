@@ -9,7 +9,7 @@ using RSIV.Infrastructure.Data;
 
 namespace RSIV.Infrastructure.Services;
 
-public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? validadorPublicacao = null) : ICampanhaService
+public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator validadorPublicacao) : ICampanhaService
 {
     private const int TamanhoMaximoPagina = 100;
 
@@ -143,16 +143,12 @@ public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? vali
         if (request.Nome is not null) campanha.Nome = request.Nome.Trim();
         if (request.DataInicio is not null) campanha.DataInicio = request.DataInicio.Value;
         if (request.DataFim is not null) campanha.DataFim = request.DataFim.Value;
-        if (request.GrupoLojasId is not null) campanha.GrupoId = request.GrupoLojasId.Value;
         if (request.TipoBeneficioId is not null) campanha.TipoBeneficioId = request.TipoBeneficioId.Value;
         if (request.ValorBeneficio is not null)
             campanha.ValorBeneficio = request.ValorBeneficio;
         if (request.ValorMaximoDesconto is not null)
             campanha.ValorMaximoDesconto = request.ValorMaximoDesconto;
         campanha.GrupoId = grupoIdFinal;
-
-        if (request.TipoBeneficioId is not null)
-            campanha.TipoBeneficioId = request.TipoBeneficioId.Value;
 
         campanha.UpdatedAt = DateTime.UtcNow;
 
@@ -256,7 +252,7 @@ public class CampanhaService(AppDbContext db, ICampanhaPublicacaoValidator? vali
         if (!await db.Usuarios.AnyAsync(u => u.Id == solicitanteId))
             throw new NaoEncontradoException("USUARIO_NAO_ENCONTRADO", "Usuário solicitante não encontrado.");
 
-        var pendencias = await (validadorPublicacao ?? new CampanhaPublicacaoValidator(db)).ValidarAsync(id);
+        var pendencias = await validadorPublicacao.ValidarAsync(id);
         if (pendencias.Count > 0)
             throw new ValidacaoException(pendencias);
 

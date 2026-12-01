@@ -22,7 +22,7 @@ public class CampanhaInativarReenviarTests : IDisposable
 
     public CampanhaInativarReenviarTests()
     {
-        _service = new CampanhaService(_db);
+        _service = new CampanhaService(_db, new CampanhaPublicacaoValidator(_db));
         _db.Usuarios.Add(new Usuario
         {
             Id = _usuarioId, Nome = "Gestor", Email = "g@teste.local", SenhaHash = "x",

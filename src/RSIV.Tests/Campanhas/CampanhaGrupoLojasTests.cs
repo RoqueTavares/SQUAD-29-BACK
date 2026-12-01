@@ -24,7 +24,7 @@ public class CampanhaGrupoLojasTests : IDisposable
             .Options;
 
         _db = new AppDbContext(options);
-        _service = new CampanhaService(_db);
+        _service = new CampanhaService(_db, new CampanhaPublicacaoValidator(_db));
 
         _db.GruposLojas.AddRange(
             new GrupoLojas { Id = _grupoAId, Nome = "Grupo A", CreatedAt = DateTime.UtcNow },
