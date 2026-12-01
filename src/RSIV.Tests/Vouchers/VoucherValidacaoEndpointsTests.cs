@@ -130,14 +130,15 @@ public class VoucherValidacaoEndpointsTests(ApiFactory factory) : IClassFixture<
         var corpoAlheio = await respostaAlheio.Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(corpoAlheio.GetProperty("aprovado").GetBoolean());
         Assert.Contains(corpoAlheio.GetProperty("motivos").EnumerateArray(),
-            m => m.GetProperty("codigo").GetString() == "VOUCHER_DE_OUTRO_CLIENTE");
+            m => m.GetProperty("codigo").GetString() == "VOUCHER_INVALIDO");
+        Assert.Equal(JsonValueKind.Null, corpoAlheio.GetProperty("beneficio").ValueKind);
 
         Assert.Equal(HttpStatusCode.OK, respostaInexistente.StatusCode);
         var corpoInexistente = await respostaInexistente.Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(corpoInexistente.GetProperty("aprovado").GetBoolean());
         Assert.Equal(JsonValueKind.Null, corpoInexistente.GetProperty("beneficio").ValueKind);
         Assert.Contains(corpoInexistente.GetProperty("motivos").EnumerateArray(),
-            m => m.GetProperty("codigo").GetString() == "VOUCHER_NAO_ENCONTRADO");
+            m => m.GetProperty("codigo").GetString() == "VOUCHER_INVALIDO");
     }
 
     [Fact]
