@@ -85,7 +85,27 @@ public class LeituraParaVendasEndpointsTests(ApiFactory factory) : IClassFixture
 
         Assert.Equal(HttpStatusCode.OK, puro.StatusCode);
         Assert.Equal(HttpStatusCode.OK, mascarado.StatusCode);
-        Assert.Equal(cpf, (await puro.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("cpf").GetString());
+        // Sem clientes.gerenciar, o CPF volta mascarado (LGPD: não expor o documento completo ao PDV).
+        Assert.Equal($"***.{cpf[3..6]}.{cpf[6..9]}-**",
+            (await puro.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("cpf").GetString());
+    }
+
+    [Fact]
+    public async Task Gestor_recebe_cpf_completo_e_nome_inteiro_na_busca()
+    {
+        string cpf = "", nome = "";
+        await factory.ExecutarNoBancoAsync(async db =>
+        {
+            var cliente = await db.Clientes.FindAsync((await CenarioVendas.SemearAsync(db)).ClienteId);
+            cpf = cliente!.Cpf;
+            nome = cliente.Nome;
+        });
+        var gestor = factory.CriarClienteAutenticado("Gestor");
+
+        var corpo = await (await gestor.GetAsync($"/api/v1/clientes?cpf={cpf}")).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(cpf, corpo.GetProperty("cpf").GetString());
+        Assert.Equal(nome, corpo.GetProperty("nome").GetString());
     }
 
     [Fact]

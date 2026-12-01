@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using RSIV.Api.Seguranca;
@@ -45,10 +45,22 @@ public class ClientesController(IClienteService clienteService) : ControllerBase
             return BadRequest(Erro("CPF_INVALIDO", "Informe o CPF com 11 dígitos.", "cpf"));
 
         var cliente = await clienteService.ObterPorCpfAsync(digitos);
-        return cliente is null
-            ? NotFound(Erro("CLIENTE_NAO_ENCONTRADO", "Cliente não encontrado."))
-            : Ok(cliente);
+        if (cliente is null)
+            return NotFound(Erro("CLIENTE_NAO_ENCONTRADO", "Cliente não encontrado."));
+
+        // Quem só registra vendas (ex.: PDV, por chave de API) recebe o cliente mascarado: sem o CPF completo
+        // e só com o primeiro nome. O Id segue íntegro para registrar a compra.
+        if (!User.HasClaim(Permissoes.TipoClaim, Permissoes.ClientesGerenciar))
+            cliente = cliente with { Cpf = MascararCpf(cliente.Cpf), Nome = PrimeiroNome(cliente.Nome) };
+
+        return Ok(cliente);
     }
+
+    private static string MascararCpf(string cpf) =>
+        cpf.Length == 11 ? $"***.{cpf[3..6]}.{cpf[6..9]}-**" : "***";
+
+    private static string PrimeiroNome(string nome) =>
+        nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? nome;
 
     [HttpGet("{id:guid}")]
     [RequerPermissao(Permissoes.ClientesGerenciar, Permissoes.VendasRegistrar)]
