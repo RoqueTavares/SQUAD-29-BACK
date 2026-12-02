@@ -56,7 +56,12 @@ public static class SegurancaExtensions
                     ValidateIssuerSigningKey = true,
                     ValidIssuer = config["Jwt:Issuer"],
                     ValidAudience = config["Jwt:Audience"],
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(chave))
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(chave)),
+                    // Só o algoritmo emitido (HS256) é aceito: defesa contra troca de algoritmo no cabeçalho.
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                    // Padrão é 5 min, que estendia o access token de 15 min para ~20 min.
+                    ClockSkew = TimeSpan.FromSeconds(30),
+                    RequireExpirationTime = true
                 };
 
                 options.Events = TratamentoDeErrosExtensions.EventosJwtPadronizados();
