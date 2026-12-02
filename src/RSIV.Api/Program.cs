@@ -45,6 +45,7 @@ builder.Services.AddScoped<ITenantContext, TenantContext>();
 builder.Services.AddAutenticacao(builder.Configuration);
 builder.Services.AddAutorizacaoRsiv();
 builder.Services.AddCorsFrontend(builder.Configuration);
+builder.Services.AddProxiesConfiaveis(builder.Configuration);
 builder.Services.AddLimitacaoDeTentativas(builder.Configuration);
 
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -122,6 +123,8 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// Deve ser o primeiro middleware: ajusta IP e esquema antes de rate limiting, HTTPS e logs.
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 
 app.Use(async (contexto, proximo) =>
