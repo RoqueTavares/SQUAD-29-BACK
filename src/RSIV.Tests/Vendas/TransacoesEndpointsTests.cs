@@ -99,7 +99,7 @@ public class TransacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiFac
         var codigoGrande = $"GRANDE-{Guid.NewGuid():N}";
         await SemearVoucherAsync(fixo, codigoFixo);
         await SemearVoucherAsync(grande, codigoGrande);
-        var cliente = factory.CriarClienteAutenticado("Gestor");
+        var cliente = factory.CriarClienteAutenticado("Administrador");
 
         var respFixo = await (await cliente.PostAsJsonAsync(Rota, Compra(fixo, codigoFixo))).Content.ReadFromJsonAsync<JsonElement>();
         var respGrande = await (await cliente.PostAsJsonAsync(Rota, Compra(grande, codigoGrande))).Content.ReadFromJsonAsync<JsonElement>();
@@ -108,6 +108,17 @@ public class TransacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiFac
         Assert.Equal(185m, respFixo.GetProperty("valorFinal").GetDecimal());
         Assert.Equal(200m, respGrande.GetProperty("desconto").GetDecimal());
         Assert.Equal(0m, respGrande.GetProperty("valorFinal").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Gestor_nao_pode_registrar_compra_nem_gerar_vouchers()
+    {
+        var cenario = await SemearAsync();
+        var cliente = factory.CriarClienteAutenticado("Gestor");
+
+        var resposta = await cliente.PostAsJsonAsync(Rota, Compra(cenario, $"NEG-{Guid.NewGuid():N}"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
     }
 
     [Fact]

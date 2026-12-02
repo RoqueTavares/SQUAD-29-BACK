@@ -59,10 +59,12 @@ public static class Permissoes
     public static readonly IReadOnlySet<string> Todas =
         Catalogo.Where(p => p.Codigo != MeusVouchersVer).Select(p => p.Codigo).ToHashSet(StringComparer.Ordinal);
 
+    // vendas.registrar fica de fora de propósito: registrar compras (que geram vouchers) é fluxo do sistema
+    // de vendas (papel Aplicacao, via chave de API). Um Gestor humano poderia gerar vouchers para compras fictícias.
     public static readonly IReadOnlySet<string> PadraoGestor = new HashSet<string>(StringComparer.Ordinal)
     {
         CampanhasVer, CampanhasCriar, CampanhasEditar, CampanhasEnviarAprovacao, CampanhasAprovar,
-        VouchersVer, VouchersValidar, VouchersCancelar, VendasRegistrar, ClientesGerenciar
+        VouchersVer, VouchersValidar, VouchersCancelar, ClientesGerenciar
     };
 
     public static readonly IReadOnlySet<string> PadraoAplicacao = new HashSet<string>(StringComparer.Ordinal)
