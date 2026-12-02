@@ -21,6 +21,7 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
         var email = EmailNormalizador.Normalizar(request.Email);
         await GarantirEmailDisponivelAsync(email, idIgnorado: null);
 
+        ValidarTamanhoSenha(request.Senha);
         var perfil = request.Perfil
             ?? throw new ValidacaoException("CAMPO_INVALIDO", "O perfil é obrigatório (Administrador, Gestor ou Personalizado).", "perfil");
         var perfilAcesso = await ResolverAcessoAsync(perfil, request.PerfilAcessoId, ator);
@@ -132,6 +133,7 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
 
         if (request.Senha is not null)
         {
+            ValidarTamanhoSenha(request.Senha);
             usuario.SenhaHash = BCrypt.Net.BCrypt.HashPassword(request.Senha);
             await RevogarSessoesAsync(id);
         }
@@ -164,6 +166,7 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
         var usuario = await BuscarAsync(id);
         if (usuario.Id != ator.Id) GarantirNivel(usuario, ator);
 
+        ValidarTamanhoSenha(request.NovaSenha);
         usuario.SenhaHash = BCrypt.Net.BCrypt.HashPassword(request.NovaSenha);
         usuario.UpdatedAt = DateTime.UtcNow;
         await RevogarSessoesAsync(id);
@@ -307,4 +310,11 @@ public class UsuarioService(AppDbContext db, ILogOperacaoService log) : IUsuario
     private static UsuarioResponse ToResponse(Usuario u) =>
         new(u.Id, u.Nome, u.Email, Enum.Parse<PerfilUsuario>(u.Perfil), u.GrupoId, u.CreatedAt,
             u.UpdatedAt ?? u.CreatedAt, u.Ativo, u.PerfilAcessoId, u.PerfilAcesso?.Nome, u.PermissoesEfetivas(), u.ClienteId);
+
+    // O BCrypt considera só os 72 primeiros bytes da senha: o excedente seria ignorado em silêncio.
+    private static void ValidarTamanhoSenha(string? senha)
+    {
+        if (senha is not null && System.Text.Encoding.UTF8.GetByteCount(senha) > 72)
+            throw new ValidacaoException("SENHA_INVALIDA", "A senha deve ter no máximo 72 bytes (caracteres acentuados ocupam mais de um byte).", "senha");
+    }
 }
