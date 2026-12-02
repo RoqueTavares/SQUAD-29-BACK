@@ -200,9 +200,9 @@ public class TransacoesEndpointsTests(ApiFactory factory) : IClassFixture<ApiFac
         var inexistente = await (await cliente.PostAsJsonAsync(Rota, Compra(cenario, "NAO-EXISTE"))).Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.Contains(alheio.GetProperty("voucher").GetProperty("motivos").EnumerateArray(),
-            m => m.GetProperty("codigo").GetString() == "VOUCHER_DE_OUTRO_CLIENTE");
+            m => m.GetProperty("codigo").GetString() == "VOUCHER_INVALIDO");
         Assert.Contains(inexistente.GetProperty("voucher").GetProperty("motivos").EnumerateArray(),
-            m => m.GetProperty("codigo").GetString() == "VOUCHER_NAO_ENCONTRADO");
+            m => m.GetProperty("codigo").GetString() == "VOUCHER_INVALIDO");
     }
 
     [Fact]

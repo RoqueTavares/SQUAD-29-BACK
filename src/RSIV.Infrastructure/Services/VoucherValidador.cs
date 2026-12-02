@@ -35,11 +35,10 @@ public class VoucherValidador(
             .Include(v => v.Campanha).ThenInclude(c => c.Regras).ThenInclude(r => r.TipoRegra)
             .FirstOrDefaultAsync(v => v.Codigo == codigoNormalizado, ct);
 
-        if (voucher is null)
-            return Rejeitado(null, "VOUCHER_NAO_ENCONTRADO", "Voucher não encontrado.");
-
-        if (voucher.ClienteId != clienteId)
-            return Rejeitado(voucher, "VOUCHER_DE_OUTRO_CLIENTE", "O voucher pertence a outro cliente.");
+        // Inexistente e "de outro cliente" recebem a mesma resposta: caso contrário, quem tem a chave do PDV
+        // conseguiria descobrir quais códigos existem e a qual cliente pertencem.
+        if (voucher is null || voucher.ClienteId != clienteId)
+            return Rejeitado(null, "VOUCHER_INVALIDO", "Voucher inválido para este cliente.");
 
         if (voucher.Status != StatusVoucher.Disponivel)
             return Rejeitado(voucher, voucher.Status switch
