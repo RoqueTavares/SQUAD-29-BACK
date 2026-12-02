@@ -201,10 +201,28 @@ public static class SegurancaExtensions
         var limiteRenovacao = int.Parse(config["RateLimit:RenovacoesPorMinuto"] ?? "30");
         var limiteGeral = int.Parse(config["RateLimit:RequisicoesPorMinuto"] ?? "60");
         var limiteCompra = int.Parse(config["RateLimit:ComprasPorMinuto"] ?? "200");
+        var limiteGlobal = int.Parse(config["RateLimit:RequisicoesGlobaisPorMinuto"] ?? "600");
 
         services.AddRateLimiter(opcoes =>
         {
             opcoes.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            // Limite global, aplicado a toda rota (inclusive as que não têm política própria).
+            // Particiona pelo usuário autenticado e, sem autenticação, pelo IP. Por isso o UseRateLimiter
+            // deve vir depois do UseAuthentication no pipeline.
+            opcoes.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(contexto =>
+            {
+                var chave = contexto.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                    ?? contexto.User.FindFirstValue("sub")
+                    ?? ChaveParticao(contexto);
+
+                return RateLimitPartition.GetFixedWindowLimiter($"global:{chave}", _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = limiteGlobal,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                });
+            });
 
             // Politica de autenticacao: por IP, janela apertada para evitar forca bruta.
             opcoes.AddPolicy(PoliticaAutenticacao, contexto =>
