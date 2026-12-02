@@ -4,6 +4,7 @@ public static class OperacaoLog
 {
     // Campanhas
     public const string CampanhaCriada = "CAMPANHA_CRIADA";
+    public const string CampanhaExcluida = "CAMPANHA_EXCLUIDA";
     public const string CampanhaEditada = "CAMPANHA_EDITADA";
     public const string CampanhaPublicada = "CAMPANHA_PUBLICADA";
     public const string CampanhaAprovada = "CAMPANHA_APROVADA";

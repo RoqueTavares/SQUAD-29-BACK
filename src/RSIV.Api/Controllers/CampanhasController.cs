@@ -96,7 +96,7 @@ public class CampanhasController(
     {
         var excluido = await campanhaService.ExcluirAsync(id);
         if (!excluido) throw CampanhaNaoEncontrada();
-        await logOperacao.RegistrarAsync("CAMPANHA_EXCLUIDA", "Campanha", id, UsuarioLogadoId());
+        await logOperacao.RegistrarAsync(OperacaoLog.CampanhaExcluida, "Campanha", id, UsuarioLogadoId());
         return NoContent();
     }
 

@@ -22,7 +22,7 @@ public class CampanhaCriacaoTests : IDisposable
         _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
-        _service = new CampanhaService(_db);
+        _service = new CampanhaService(_db, new CampanhaPublicacaoValidator(_db));
 
         _db.GruposLojas.Add(new GrupoLojas { Id = _grupoId, Nome = "Grupo", CreatedAt = DateTime.UtcNow });
         _db.TiposBeneficio.Add(new TipoBeneficio
