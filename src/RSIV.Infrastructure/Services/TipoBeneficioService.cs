@@ -67,7 +67,15 @@ public class TipoBeneficioService(AppDbContext db) : ITipoBeneficioService
         if (request.UnidadeValor is not null)
         {
             ValidarUnidadeValor(request.UnidadeValor);
-            tipo.UnidadeValor = request.UnidadeValor.Trim().ToUpperInvariant();
+            var novaUnidade = request.UnidadeValor.Trim().ToUpperInvariant();
+
+            // Trocar a unidade de um tipo já usado mudaria o desconto de campanhas publicadas
+            // (ex.: MONETARIO 500 virando PERCENTUAL 500 = 100% de desconto), sem nova aprovação.
+            if (novaUnidade != tipo.UnidadeValor && await db.Campanhas.AnyAsync(c => c.TipoBeneficioId == id))
+                throw new ConflitoException("TIPO_BENEFICIO_EM_USO",
+                    "A unidade não pode ser alterada: há campanhas usando este tipo de benefício.", "unidadeValor");
+
+            tipo.UnidadeValor = novaUnidade;
         }
         if (request.Ativo.HasValue) tipo.Ativo = request.Ativo.Value;
         tipo.UpdatedAt = DateTime.UtcNow;
