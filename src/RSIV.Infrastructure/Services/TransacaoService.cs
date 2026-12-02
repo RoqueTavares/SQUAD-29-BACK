@@ -92,7 +92,12 @@ public class TransacaoService(
                 var validacao = await validador.ValidarAsync(codigo, request.ClienteId, request.LojaId, canal, contexto, agora, ct);
                 transacao.CodigoVoucherInformado = codigo;
 
-                if (validacao.Aprovado)
+                // A validação lê o uso do cliente antes desta transação: sem uma nova checagem sob lock,
+                // compras simultâneas do mesmo cliente passariam todas pelo limite.
+                var aprovado = validacao.Aprovado
+                    && !await LimiteDeUsoEsgotadoAsync(request.ClienteId, validacao.Voucher!.Campanha, ct);
+
+                if (aprovado)
                 {
                     var voucher = validacao.Voucher!;
                     // Se outra requisição resgatar o mesmo voucher entre a validação e aqui,
@@ -111,9 +116,12 @@ public class TransacaoService(
                 }
                 else
                 {
-                    var motivos = validacao.Motivos.Select(m => new MotivoVoucherResponse(m.Codigo, m.Mensagem)).ToList();
+                    var motivosRejeicao = validacao.Aprovado
+                        ? [new MotivoRejeicao("LIMITE_USO_EXCEDIDO", "O limite de uso por cliente já foi atingido.")]
+                        : validacao.Motivos;
+                    var motivos = motivosRejeicao.Select(m => new MotivoVoucherResponse(m.Codigo, m.Mensagem)).ToList();
                     transacao.ResultadoVoucher = ResultadosVoucher.Rejeitado;
-                    transacao.MotivoRejeicaoVoucher = Truncar(string.Join(" ", validacao.Motivos.Select(m => $"[{m.Codigo}] {m.Mensagem}")));
+                    transacao.MotivoRejeicaoVoucher = Truncar(string.Join(" ", motivosRejeicao.Select(m => $"[{m.Codigo}] {m.Mensagem}")));
                     voucherResposta = new VoucherAplicadoResponse(codigo, false, motivos);
                 }
             }
@@ -289,6 +297,23 @@ public class TransacaoService(
     private static bool VendaDuplicada(DbUpdateException ex) =>
         ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg
         && pg.ConstraintName == IndiceVendaUnica;
+
+    // Serializa as compras do mesmo cliente na mesma campanha até o COMMIT (lock consultivo transacional do PostgreSQL)
+    // e recalcula os usos. Em provedores não relacionais (testes) vale só a contagem sequencial.
+    private async Task<bool> LimiteDeUsoEsgotadoAsync(Guid clienteId, Campanha campanha, CancellationToken ct)
+    {
+        var limite = campanha.Restricao?.LimiteUsoCliente;
+        if (limite is null)
+            return false;
+
+        if (db.Database.IsRelational())
+            await db.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock(hashtext({clienteId.ToString()}), hashtext({campanha.Id.ToString()}))", ct);
+
+        var usos = await db.Vouchers.CountAsync(v =>
+            v.ClienteId == clienteId && v.CampanhaId == campanha.Id && v.DataUtilizacao != null, ct);
+        return usos >= limite;
+    }
 
     private static string Truncar(string texto) =>
         texto.Length <= TamanhoMaximoMotivo ? texto : texto[..TamanhoMaximoMotivo];
