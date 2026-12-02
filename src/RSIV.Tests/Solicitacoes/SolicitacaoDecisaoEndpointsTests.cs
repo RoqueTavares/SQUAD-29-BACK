@@ -95,6 +95,41 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
     }
 
     [Fact]
+    public async Task Solicitante_nao_pode_aprovar_a_propria_solicitacao()
+    {
+        var gestorId = Guid.NewGuid();
+        var solicitacaoId = Guid.NewGuid();
+        await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true, solicitanteId: gestorId));
+        var gestor = factory.CriarClienteAutenticado("Gestor", gestorId);
+
+        var resposta = await gestor.PatchAsync($"/api/v1/solicitacoes/{solicitacaoId}/aprovar", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+        Assert.Equal("AUTOAPROVACAO_NAO_PERMITIDA", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
+
+        await factory.ExecutarNoBancoAsync(async db =>
+        {
+            var solicitacao = await db.SolicitacoesPublicacao.Include(s => s.Campanha).SingleAsync(s => s.Id == solicitacaoId);
+            Assert.Equal(StatusCampanha.AguardandoAnalise, solicitacao.Status);
+            Assert.Null(solicitacao.Campanha.DataPublicacao);
+        });
+    }
+
+    [Fact]
+    public async Task Solicitante_nao_pode_rejeitar_a_propria_solicitacao()
+    {
+        var gestorId = Guid.NewGuid();
+        var solicitacaoId = Guid.NewGuid();
+        await factory.ExecutarNoBancoAsync(db => SemearSolicitacaoAsync(db, solicitacaoId, completa: true, solicitanteId: gestorId));
+        var gestor = factory.CriarClienteAutenticado("Gestor", gestorId);
+
+        var resposta = await gestor.PatchAsJsonAsync($"/api/v1/solicitacoes/{solicitacaoId}/rejeitar", new { justificativa = "Motivo" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+        Assert.Equal("AUTOAPROVACAO_NAO_PERMITIDA", Assert.Single(await RespostaErro.LerErrosAsync(resposta)).Codigo());
+    }
+
+    [Fact]
     public async Task Administrador_aprova_solicitacao()
     {
         var solicitacaoId = Guid.NewGuid();
@@ -162,12 +197,13 @@ public class SolicitacaoDecisaoEndpointsTests(ApiFactory factory) : IClassFixtur
         Guid solicitacaoId,
         bool completa,
         string status = StatusCampanha.AguardandoAnalise,
-        decimal valorDaRegra = 10)
+        decimal valorDaRegra = 10,
+        Guid? solicitanteId = null)
     {
         var agora = DateTime.UtcNow;
         var solicitante = new Usuario
         {
-            Id = Guid.NewGuid(),
+            Id = solicitanteId ?? Guid.NewGuid(),
             Nome = "Ana Souza",
             Email = $"ana-{Guid.NewGuid():N}@rsiv.com",
             SenhaHash = "hash",

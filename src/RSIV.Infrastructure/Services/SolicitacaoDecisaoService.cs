@@ -14,6 +14,7 @@ public class SolicitacaoDecisaoService(AppDbContext db, ICampanhaPublicacaoValid
     public async Task AprovarAsync(Guid solicitacaoId, Guid gestorId)
     {
         var solicitacao = await CarregarAguardandoAnaliseAsync(solicitacaoId);
+        GarantirSegregacao(solicitacao, gestorId);
 
         var pendencias = await validador.ValidarAsync(solicitacao.CampanhaId);
         if (pendencias.Count > 0)
@@ -42,6 +43,7 @@ public class SolicitacaoDecisaoService(AppDbContext db, ICampanhaPublicacaoValid
             throw new ValidacaoException("JUSTIFICATIVA_OBRIGATORIA", "Informe a justificativa da rejeição.", "justificativa");
 
         var solicitacao = await CarregarAguardandoAnaliseAsync(solicitacaoId);
+        GarantirSegregacao(solicitacao, gestorId);
         var agora = DateTime.UtcNow;
         var campanha = solicitacao.Campanha;
 
@@ -57,6 +59,14 @@ public class SolicitacaoDecisaoService(AppDbContext db, ICampanhaPublicacaoValid
         campanha.UpdatedAt = agora;
 
         await db.SaveChangesAsync();
+    }
+
+    // Segregação de funções: quem enviou a campanha para análise não pode decidir sobre ela.
+    private static void GarantirSegregacao(SolicitacaoPublicacao solicitacao, Guid analistaId)
+    {
+        if (solicitacao.SolicitanteId == analistaId)
+            throw new AcessoNegadoException("AUTOAPROVACAO_NAO_PERMITIDA",
+                "A solicitação deve ser decidida por um usuário diferente de quem a enviou.");
     }
 
     private async Task<SolicitacaoPublicacao> CarregarAguardandoAnaliseAsync(Guid solicitacaoId)
